@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Distribuzione campionaria della media e intervalli di confidenza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&family=Titillium+Web:wght@400;600;700&display=swap">
+<style>
+:root{
+  --paper:#EDF1F5; --panel:#FFFFFF; --field:#F6F8FA;
+  --ink:#15233A; --muted:#566377; --rule:#CFD7E1; --rule-soft:#E5EAF0;
+  --sigma:#1D5BD0; --stima:#B26A00; --stima-ink:#8F5500; --miss:#CC1157;
+  --bar:#9EB1C7; --bar-hi:#15233A; --pop:#B7C3D1; --curve:#15233A; --sel:#FFF3C4;
+  --sans:"Titillium Web","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --math:"STIX Two Text","Cambria Math",Cambria,"Times New Roman",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D141E; --panel:#141E2B; --field:#0F1823;
+    --ink:#E4EAF1; --muted:#9AA7B7; --rule:#2A384A; --rule-soft:#1E2A39;
+    --sigma:#6B98FF; --stima:#EBA236; --stima-ink:#F0B45C; --miss:#FF5A8F;
+    --bar:#3D5677; --bar-hi:#E4EAF1; --pop:#33445A; --curve:#E4EAF1; --sel:#3A3420;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D141E; --panel:#141E2B; --field:#0F1823;
+  --ink:#E4EAF1; --muted:#9AA7B7; --rule:#2A384A; --rule-soft:#1E2A39;
+  --sigma:#6B98FF; --stima:#EBA236; --stima-ink:#F0B45C; --miss:#FF5A8F;
+  --bar:#3D5677; --bar-hi:#E4EAF1; --pop:#33445A; --curve:#E4EAF1; --sel:#3A3420;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--sans)}
+i,.m{font-family:var(--math);font-style:italic}
+.num{font-family:var(--math);font-variant-numeric:tabular-nums lining-nums}
+[hidden]{display:none!important}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 56px}
+
+/* interruttore del tema */
+.topbar{display:flex;justify-content:flex-end;margin:-12px 0 8px}
+.switch{display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;padding:4px 2px;font:600 .9rem/1.2 var(--sans);color:var(--muted);cursor:pointer}
+.switch:hover:not(:disabled){background:transparent;color:var(--ink)}
+.track{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:var(--rule);transition:background-color .2s}
+.knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-checked="true"] .track{background:var(--sigma)}
+.switch[aria-checked="true"] .knob{transform:translateX(18px)}
+@media (prefers-reduced-motion:reduce){.track,.knob{transition:none}}
+
+/* intestazione */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 40px;align-items:end;padding-bottom:18px}
+.top h1{margin:0;font-weight:700;font-size:clamp(1.75rem,1.1rem + 2.2vw,2.9rem);line-height:1.04;letter-spacing:-.015em;max-width:24ch}
+.lede{grid-column:1;margin:10px 0 0;max-width:68ch;color:var(--muted);font-size:1.02rem}
+.law{grid-column:2;grid-row:1 / span 2;text-align:right;align-self:end;padding-bottom:4px}
+.law .f{font-family:var(--math);font-size:clamp(1.5rem,1.1rem + 1.3vw,2.2rem);line-height:1.1;white-space:nowrap}
+.law .f i{font-style:italic}
+.law small{display:block;color:var(--muted);font-size:.86rem;margin-top:4px}
+@media (max-width:760px){.top{grid-template-columns:1fr}.law{grid-column:1;grid-row:auto;text-align:left;margin-top:12px}}
+
+/* controlli */
+.controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;border-top:3px solid var(--ink);border-bottom:1px solid var(--rule);padding:14px 0 16px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.9rem;color:var(--muted);line-height:1.2}
+.field label i{color:var(--ink)}
+input[type=number],input[type=text],textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:3px;padding:6px 9px}
+input[type=number]{font-family:var(--math);font-size:1.08rem;width:7.2em;font-variant-numeric:tabular-nums}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--sigma);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 .96rem/1.2 var(--sans);color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:3px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){background:var(--rule-soft)}
+button.primary{background:var(--ink);color:var(--panel);min-width:12.5em}
+button.primary:hover:not(:disabled){background:var(--ink);opacity:.88}
+button:disabled{opacity:.4;cursor:not-allowed}
+.speed input{width:170px;accent-color:var(--ink)}
+.speed output{font-family:var(--math);color:var(--ink)}
+.hint{margin:0 0 3px;font-size:.9rem;color:var(--muted)}
+kbd{font:600 .82rem/1.4 var(--sans);color:var(--ink);background:var(--field);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 6px;white-space:nowrap}
+
+details.options{border-bottom:1px solid var(--rule);padding:8px 0}
+details.options summary{cursor:pointer;color:var(--muted);font-size:.95rem;padding:4px 0;width:fit-content;max-width:100%}
+.opt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px 36px;padding:14px 0 10px}
+@media (max-width:760px){.opt-grid{grid-template-columns:1fr}}
+.opt-grid h3{margin:0 0 6px;font-size:1rem;font-weight:600}
+.opt-grid p{margin:0 0 8px;color:var(--muted);font-size:.9rem;max-width:62ch}
+.opt-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:12px}
+textarea{width:100%;min-height:96px;font-family:var(--math);font-size:.95rem;resize:vertical}
+.msg{font-size:.9rem;color:var(--muted);margin-top:6px;min-height:1.3em}
+.tlabel{display:block;font-size:.9rem;color:var(--muted);margin:4px 0}
+
+/* pannelli */
+section{margin-top:22px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:2px;padding:16px 18px 14px;min-width:0}
+.panel h2{margin:0;font-size:1.18rem;font-weight:600;line-height:1.25}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 20px;margin-bottom:6px}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.93rem}
+.chart{position:relative;margin-top:6px}
+canvas{display:block;width:100%;touch-action:manipulation}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:22px;align-items:start}
+@media (max-width:980px){.stage{grid-template-columns:1fr}}
+.hero{border-top:3px solid var(--ink)}
+.counter{font-family:var(--math);font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.counter span{color:var(--muted);font-size:1rem;margin-left:4px;font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0;padding:0;list-style:none;font-size:.88rem;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:7px}
+.sw{display:inline-block;width:16px;height:10px;flex:none}
+.sw.bar{background:var(--bar)}
+.sw.curve{height:0;border-top:2px solid var(--curve)}
+.sw.z{height:0;border-top:3px solid var(--sigma)}
+.sw.t{height:0;border-top:3px solid var(--stima)}
+.sw.miss{height:0;border-top:3px solid var(--miss)}
+.sw.mu{height:0;border-top:2px dashed var(--ink)}
+.empty{position:absolute;top:13%;left:50%;transform:translateX(-50%);width:min(30em,86%);text-align:center;color:var(--muted);font-size:.98rem;pointer-events:none;background:var(--panel);border:1px solid var(--rule);padding:10px 16px}
+.empty b{display:block;color:var(--ink);font-size:1.12rem;font-weight:600;margin-bottom:2px}
+
+/* risultati */
+.results h2{margin-bottom:10px}
+.cov{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.cov div{min-width:0}
+.cov .lab{font-size:.88rem;color:var(--muted);line-height:1.25;display:block;min-height:2.5em}
+.cov .val{display:block;font-family:var(--math);font-size:2.15rem;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:3px}
+.cov .z .val{color:var(--sigma)}
+.cov .t .val{color:var(--stima-ink)}
+.cov .det{display:block;font-size:.84rem;color:var(--muted);line-height:1.3;min-height:2.6em}
+.nominal{grid-column:1 / -1;font-size:.88rem;color:var(--muted);margin:0}
+.ledger{margin:0;padding:0}
+.ledger .g{padding:7px 0;border-bottom:1px solid var(--rule-soft)}
+.ledger .g:last-child{border-bottom:0}
+.ledger .r{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:1px 0}
+.ledger dt{color:var(--muted);font-size:.9rem;line-height:1.3}
+.ledger dd{margin:0;font-family:var(--math);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.02rem}
+
+/* coppia intervalli */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:860px){.pair{grid-template-columns:1fr}}
+.pair .panel.z{border-top:3px solid var(--sigma)}
+.pair .panel.t{border-top:3px solid var(--stima)}
+.formula{font-family:var(--math);font-size:1.15rem;margin:4px 0 2px}
+.formula sub{font-size:.68em}
+.covline{margin:2px 0 4px;font-size:.93rem;color:var(--muted)}
+.covline b{color:var(--ink);font-weight:600}
+.covline .no{color:var(--miss);font-weight:600}
+
+/* popolazione */
+.popsec{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:980px){.popsec{grid-template-columns:1fr}}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;margin:6px 0 2px;padding:0}
+.stats div{display:flex;gap:6px;align-items:baseline}
+.stats dt{color:var(--muted);font-size:.9rem}
+.stats dd{margin:0;font-family:var(--math);font-variant-numeric:tabular-nums}
+.note{margin:6px 0 0;font-size:.86rem;color:var(--muted)}
+.smp-nav{display:flex;gap:6px}
+.smp-nav button{padding:5px 10px;font-size:.88rem}
+.smp-stats{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0 6px}
+.smp-stats div{display:flex;gap:6px;align-items:baseline}
+.smp-stats dt{font-family:var(--math)}
+.smp-stats dd{margin:0;font-family:var(--math);font-variant-numeric:tabular-nums;font-size:1.08rem}
+.smp-ci{margin:2px 0;font-size:.93rem;padding-left:10px;border-left:3px solid var(--sigma)}
+.smp-ci.t{border-left-color:var(--stima)}
+.smp-ci .num{font-size:1rem}
+.smp-ci .no{color:var(--miss);font-weight:600}
+.vlabel{margin:12px 0 4px;font-size:.88rem;color:var(--muted)}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6em,1fr));gap:1px 8px;max-height:236px;overflow:auto;font-family:var(--math);font-variant-numeric:tabular-nums;font-size:.95rem;border-top:1px solid var(--rule-soft);padding-top:4px}
+.vals span{text-align:right}
+.muted{color:var(--muted)}
+
+/* tabella */
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:6px 11px;font-size:.88rem;font-weight:600}
+.seg label+label span{border-left:1px solid var(--ink)}
+.seg input:checked+span{background:var(--ink);color:var(--panel)}
+.seg input:focus-visible+span{outline:2px solid var(--sigma);outline-offset:-3px}
+.tinfo{font-size:.88rem;color:var(--muted);margin:6px 0}
+.tablewrap{position:relative;max-height:440px;overflow:auto;border:1px solid var(--rule-soft)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:.93rem}
+thead{position:sticky;top:0;z-index:1;background:var(--panel)}
+th{font-weight:600;font-size:.86rem;color:var(--muted);text-align:right;padding:6px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;background:var(--panel)}
+th.gz{color:var(--sigma);text-align:center;border-bottom:2px solid var(--sigma)}
+th.gt{color:var(--stima-ink);text-align:center;border-bottom:2px solid var(--stima)}
+td{text-align:right;padding:3px 10px;font-family:var(--math);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
+td.ok{color:var(--muted);font-family:var(--sans)}
+td.no{color:var(--miss);font-weight:600;font-family:var(--sans)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--rule-soft)}
+tbody tr.sel{background:var(--sel)}
+.gsep{border-left:1px solid var(--rule)}
+
+/* note */
+.notes{margin-top:26px;border-top:1px solid var(--rule);padding-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 34px;color:var(--muted);font-size:.92rem}
+.notes p{margin:0;max-width:66ch}
+.notes b{color:var(--ink);font-weight:600}
+.credit{margin:22px 0 0;text-align:right;font-size:.78rem;color:var(--muted)}
+
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--panel);font-size:.86rem;line-height:1.35;padding:6px 9px;border-radius:3px;max-width:270px}
+.tip i{font-family:var(--math)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+<div class="topbar">
+  <button id="theme-switch" class="switch" type="button" role="switch" aria-checked="false"><span>Modalità scura</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+</div>
+
+<header class="top">
+  <h1>Distribuzione campionaria della media e intervalli di confidenza</h1>
+  <p class="lede">Si estraggono campioni casuali senza reinserimento da una popolazione finita. Per ogni campione si calcolano media e varianza e due intervalli di confidenza per <i>μ</i>: uno con la varianza della popolazione nota, l’altro con la varianza stimata dal campione.</p>
+  <div class="law" aria-hidden="true">
+    <div class="f"><i>x̄</i> ∼ <i>N</i>(<i>μ</i>, Var(<i>x̄</i>))</div>
+    <small>Var(<i>x̄</i>) = <i>σ</i>²/<i>n</i> · (<i>N</i> − <i>n</i>)/(<i>N</i> − 1), per <i>n</i> abbastanza grande</small>
+  </div>
+</header>
+
+<section class="controls" aria-label="Parametri della simulazione" style="margin-top:0">
+  <div class="field"><label for="in-n">Numerosità del campione <i>n</i></label><input id="in-n" type="number" min="2" max="1000" step="1" value="80" inputmode="numeric"></div>
+  <div class="field"><label for="in-k">Numero di estrazioni <i>K</i></label><input id="in-k" type="number" min="1" max="5000" step="1" value="100" inputmode="numeric"></div>
+  <div class="field"><label for="in-c">Livello di fiducia (%)</label><input id="in-c" type="number" min="50" max="99.9" step="any" value="95" inputmode="decimal"></div>
+  <div class="actions">
+    <button id="b-play" class="primary" type="button">Avvia l’animazione</button>
+    <button id="b-step" type="button">Estrai un campione</button>
+    <button id="b-all" type="button">Estrai tutti</button>
+    <button id="b-reset" type="button">Azzera</button>
+  </div>
+  <div class="field speed"><label for="in-speed">Velocità: <output id="o-speed">8</output> campioni al secondo</label><input id="in-speed" type="range" min="0" max="12" step="1" value="6"></div>
+  <p class="hint">Premendo la <kbd>barra spaziatrice</kbd> si avvia e si ferma la generazione dei campioni.</p>
+</section>
+
+<details class="options">
+  <summary>Altre impostazioni: popolazione, seme casuale, classi dell’istogramma</summary>
+  <div class="opt-grid">
+    <div>
+      <h3>Generatore e istogramma</h3>
+      <p>Con un seme fissato, «Azzera» riproduce sempre la stessa sequenza di campioni. Lascia vuoto per estrazioni sempre diverse.</p>
+      <div class="opt-row">
+        <div class="field"><label for="in-seed">Seme casuale</label><input id="in-seed" type="text" placeholder="nessuno" style="width:9em"></div>
+        <div class="field"><label for="in-bin">Ampiezza delle classi</label><input id="in-bin" type="number" min="0" step="any" placeholder="automatica" style="width:11em"></div>
+      </div>
+    </div>
+    <div>
+      <h3>Popolazione</h3>
+      <p>La popolazione di default è incorporata nella pagina, quindi non serve nessun file esterno: sono 5000 importi espressi in migliaia di euro, con media 31,84 e mediana 27,18, e una forte asimmetria a destra (il valore massimo è 353,34).</p>
+      <p>Per usare un’altra popolazione, incolla i suoi valori nel riquadro qui sotto, uno per riga (la virgola decimale va bene, senza separatore delle migliaia), oppure carica un file .txt o .csv con una colonna di numeri: il contenuto comparirà nel riquadro. Poi premi «Usa questa popolazione».</p>
+      <label for="in-pop" class="tlabel">Valori della nuova popolazione</label>
+      <textarea id="in-pop" spellcheck="false" placeholder="18,6432&#10;36,824&#10;8,9664&#10;…"></textarea>
+      <div class="opt-row" style="margin-top:8px">
+        <div class="field"><label for="in-unit">Unità di misura</label><input id="in-unit" type="text" value="migliaia di €" style="width:12em"></div>
+        <div class="field"><label for="in-file">Carica un file</label><input id="in-file" type="file" accept=".txt,.csv,text/plain,text/csv"></div>
+      </div>
+      <div class="actions"><button id="b-pop" type="button">Usa questa popolazione</button><button id="b-popdef" type="button">Torna alla popolazione di default</button></div>
+      <div class="msg" id="pop-msg" role="status"></div>
+    </div>
+  </div>
+</details>
+
+<section class="stage">
+  <div class="panel hero">
+    <div class="phead">
+      <div>
+        <h2>Istogramma delle medie campionarie e curva normale</h2>
+        <p class="sub">Ogni campione aggiunge la sua media <i>x̄</i> alla classe in cui cade; sopra compaiono i suoi due intervalli di confidenza.</p>
+      </div>
+      <div class="counter" aria-live="off"><span id="cnt-k">0</span><span id="cnt-of">di 100 campioni</span></div>
+    </div>
+    <ul class="legend">
+      <li><span class="sw bar"></span>medie osservate</li>
+      <li><span class="sw curve"></span><span>frequenze attese della normale, su <i>K</i> campioni</span></li>
+      <li><span class="sw mu"></span><span>media della popolazione <i>μ</i></span></li>
+      <li><span class="sw z"></span><span>intervallo con <i>σ</i> nota</span></li>
+      <li><span class="sw t"></span><span>intervallo con <i>σ</i> stimata</span></li>
+      <li><span class="sw miss"></span><span>intervallo che non contiene <i>μ</i></span></li>
+    </ul>
+    <div class="chart">
+      <canvas id="cv-hist" role="img" aria-label="Istogramma delle medie campionarie con la curva normale attesa"></canvas>
+      <div class="empty" id="hist-empty"><b>Nessun campione estratto</b>Avvia l’animazione per vedere le medie riempire la curva, oppure estrai tutti i campioni in una volta.</div>
+    </div>
+  </div>
+
+  <aside class="panel results" aria-label="Risultati">
+    <h2>Risultati</h2>
+    <div class="cov">
+      <div class="z"><span class="lab">Copertura con <i>σ</i> nota</span><span class="val" id="r-covz">–</span><span class="det" id="r-covz-d">nessun campione</span></div>
+      <div class="t"><span class="lab">Copertura con <i>σ</i> stimata</span><span class="val" id="r-covt">–</span><span class="det" id="r-covt-d">nessun campione</span></div>
+      <p class="nominal">Livello di fiducia nominale: <span class="num" id="r-conf">95%</span></p>
+    </div>
+    <dl class="ledger">
+      <div class="g">
+        <div class="r"><dt>Campioni estratti</dt><dd id="r-k">0 su 100</dd></div>
+        <div class="r"><dt>Valore di <i>z</i></dt><dd id="r-z">–</dd></div>
+        <div class="r"><dt>Valore di <i>t</i> con <span id="r-df">79</span> gradi di libertà</dt><dd id="r-t">–</dd></div>
+        <div class="r"><dt>Frazione di campionamento <i>n</i>/<i>N</i></dt><dd id="r-f">–</dd></div>
+      </div>
+      <div class="g">
+        <div class="r"><dt>Media della popolazione <i>μ</i></dt><dd id="r-mu">–</dd></div>
+        <div class="r"><dt>Media delle medie campionarie</dt><dd id="r-mm">–</dd></div>
+        <div class="r"><dt>Media campionaria minima</dt><dd id="r-min">–</dd></div>
+        <div class="r"><dt>Media campionaria massima</dt><dd id="r-max">–</dd></div>
+      </div>
+      <div class="g">
+        <div class="r"><dt>Errore standard di <i>x̄</i></dt><dd id="r-se">–</dd></div>
+        <div class="r"><dt>Deviazione standard delle medie</dt><dd id="r-sd">–</dd></div>
+      </div>
+      <div class="g">
+        <div class="r"><dt>Varianza della popolazione <i>σ</i>²</dt><dd id="r-s2">–</dd></div>
+        <div class="r"><dt>Valore atteso di <i>S</i>², <i>Nσ</i>²/(<i>N</i> − 1)</dt><dd id="r-es2">–</dd></div>
+        <div class="r"><dt>Media delle stime di varianza <i>S</i>²</dt><dd id="r-ms2">–</dd></div>
+      </div>
+      <div class="g">
+        <div class="r"><dt>Medie entro ±2% di <i>μ</i></dt><dd id="r-ex">–</dd></div>
+      </div>
+    </dl>
+  </aside>
+</section>
+
+<section class="pair">
+  <div class="panel z">
+    <h2>Intervalli con varianza della popolazione nota</h2>
+    <p class="formula"><i>x̄</i> ± <i>z</i><sub>1−<i>α</i>/2</sub> · (<i>σ</i>/√<i>n</i>) · √[(<i>N</i> − <i>n</i>)/(<i>N</i> − 1)]</p>
+    <p class="covline" id="cov-z">Nessun campione.</p>
+    <div class="chart"><canvas id="cv-z" role="img" aria-label="Intervalli di confidenza con varianza della popolazione nota, uno per campione"></canvas></div>
+  </div>
+  <div class="panel t">
+    <h2>Intervalli con varianza stimata dal campione</h2>
+    <p class="formula"><i>x̄</i> ± <i>t</i><sub>1−<i>α</i>/2; <i>n</i>−1</sub> · (<i>S</i>/√<i>n</i>) · √(1 − <i>n</i>/<i>N</i>)</p>
+    <p class="covline" id="cov-t">Nessun campione.</p>
+    <div class="chart"><canvas id="cv-t" role="img" aria-label="Intervalli di confidenza con varianza stimata, uno per campione"></canvas></div>
+  </div>
+</section>
+
+<section class="popsec">
+  <div class="panel">
+    <h2>La popolazione e il campione selezionato</h2>
+    <dl class="stats" id="pop-stats"></dl>
+    <div class="chart"><canvas id="cv-pop" role="img" aria-label="Istogramma della popolazione con le unità del campione selezionato"></canvas></div>
+    <p class="note" id="pop-note"></p>
+  </div>
+  <div class="panel">
+    <div class="phead">
+      <h2 id="smp-title">Campione selezionato</h2>
+      <div class="smp-nav"><button id="b-prev" type="button" disabled>Precedente</button><button id="b-next" type="button" disabled>Successivo</button></div>
+    </div>
+    <div id="smp"></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="phead">
+    <h2>Campioni estratti</h2>
+    <div class="tools">
+      <div class="seg" role="radiogroup" aria-label="Filtro della tabella">
+        <label><input type="radio" name="flt" value="all" checked><span>Tutti</span></label>
+        <label><input type="radio" name="flt" value="exact"><span>Media entro ±2% di μ</span></label>
+        <label><input type="radio" name="flt" value="miss"><span>Non contengono μ</span></label>
+      </div>
+      <button id="b-csv" type="button">Scarica i campioni (CSV)</button>
+    </div>
+  </div>
+  <p class="tinfo" id="tinfo">Nessun campione.</p>
+  <div class="tablewrap" id="tw">
+    <table>
+      <thead>
+        <tr><th rowspan="2">Campione</th><th rowspan="2"><i>x̄</i></th><th rowspan="2"><i>S</i>²</th><th colspan="3" class="gz">Con <i>σ</i> nota</th><th colspan="3" class="gt">Con <i>σ</i> stimata</th></tr>
+        <tr><th>estremo inf.</th><th>estremo sup.</th><th>contiene <i>μ</i></th><th>estremo inf.</th><th>estremo sup.</th><th>contiene <i>μ</i></th></tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="notes">
+  <p><b>Estrazione.</b> Ogni campione è estratto senza reinserimento: un’unità non può comparire due volte nello stesso campione. Per questo la varianza della media contiene il fattore di correzione per popolazione finita, Var(<i>x̄</i>) = <i>σ</i>²/<i>n</i> · (<i>N</i> − <i>n</i>)/(<i>N</i> − 1), stimata con (1 − <i>n</i>/<i>N</i>) <i>S</i>²/<i>n</i>.</p>
+  <p><b>Varianze.</b> <i>σ</i>² è la varianza della popolazione calcolata con divisore <i>N</i>; <i>S</i>² è la varianza campionaria con divisore <i>n</i> − 1. Senza reinserimento il valore atteso di <i>S</i>² è <i>Nσ</i>²/(<i>N</i> − 1), di poco superiore a <i>σ</i>².</p>
+  <p><b>Livello di fiducia.</b> Se lo modifichi, gli intervalli vengono ricalcolati sugli stessi campioni: puoi vedere subito come cambia la copertura. Cambiando <i>n</i> o <i>K</i> la simulazione riparte.</p>
+  <p><b>Comandi rapidi.</b> Barra spaziatrice per avviare o fermare la generazione dei campioni, frecce sinistra e destra per scorrere i campioni. Un clic su un intervallo o su una riga della tabella seleziona il campione.</p>
+</footer>
+<p class="credit">created by Giovanni Boscaino</p>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- popolazione di default (valori × 10000) ---------- */
+const POP_DEFAULT = '186432,368240,89664,107360,116688,142688,226816,181808,203520,307616,335632,201296,141888,285888,162448,371536,59568,133888,390448,109600,233808,220368,185072,270208,412672,722784,348576,283664,277632,124224,85264,181904,232928,181344,178960,468672,232768,665152,187952,250736,307872,262576,366160,202720,466160,283904,173360,198816,129152,115776,367776,113456,343264,350672,249088,350208,297344,374704,359328,408096,222560,606128,190064,244144,550688,573520,572944,188208,177888,195408,238240,208624,599312,188752,343664,290784,364016,179984,259056,342192,348336,278224,341376,509200,205200,147136,552976,148256,283072,199328,192048,217984,436272,164672,293648,510928,126080,217200,182896,246992,154080,259312,136688,120480,400016,266416,411248,191200,426464,538304,184144,193248,601600,265440,293248,521984,555408,195264,125872,381424,106832,139200,465440,339104,217984,461552,427152,252496,451376,138784,229392,562304,145344,186416,199648,576032,1205776,329376,341248,408352,172560,163664,199744,173312,817872,252400,326672,372480,199600,171920,372272,301072,573904,385792,392800,257056,289136,516640,365760,267248,305552,2500400,448704,431696,382208,355184,375024,299648,250288,466304,219328,277680,143296,381680,268960,308496,189712,135552,239872,195984,161424,210080,209392,310656,186544,102960,211136,254784,533040,382704,231104,363488,216720,186448,365216,274688,148240,199440,378576,122864,180928,109600,190336,288880,139136,380928,155136,258752,205360,346432,182224,190560,179376,116464,222112,344448,173168,295008,184016,111184,137248,224176,392448,148368,205152,151664,133904,237216,271296,170432,304384,133456,403808,191200,204016,265088,163088,152304,248992,211456,263840,193376,451472,233584,300032,432352,285376,173424,133056,360912,95840,421072,317552,204704,135872,225168,145872,182224,368240,208176,252752,270240,277232,622976,225264,265904,183888,251232,379008,249616,276256,264496,250752,136560,103792,508400,437600,192352,233168,408336,196400,461408,245056,275568,232960,76064,216864,240864,146064,450992,415376,133280,173456,538880,347808,78576,436688,139920,271440,145232,175072,182496,358832,118704,99936,173520,527600,114208,328768,347648,214752,261488,133536,230784,380736,212080,143456,129136,451616,160560,213680,655328,310464,280976,430208,128416,214048,180416,278784,513424,308240,206768,148416,185376,89872,109184,133968,218512,178864,142032,253600,271824,182368,239616,333360,302544,229168,346608,226256,122752,163120,174320,131120,185680,190928,195024,177664,236336,181296,233728,152928,356096,238656,185040,356384,212432,312112,413376,198224,356608,411408,133664,193616,199952,439312,181072,258528,169744,192336,144656,335888,105520,590448,180048,251472,170896,116544,122544,264976,181328,352912,193360,192608,423920,131392,177088,451664,18800,127664,108176,366832,179760,449088,217616,175024,242496,383664,294944,293936,197232,93072,174784,546128,196128,72384,178128,148368,121008,195776,465488,140704,182288,121472,341632,284000,270960,121536,257584,158928,126880,251632,267904,290384,247216,94400,735280,336864,71536,170288,255968,355376,138288,240768,294608,222112,191040,264112,461328,290784,420320,186944,247728,246480,227024,199184,386848,391568,271488,254224,224704,437472,217136,422016,294496,192976,232576,201408,153568,408912,341968,210768,532608,97472,239104,210288,245808,98608,386000,345840,518112,214576,208656,235568,251968,99088,366448,207872,181904,230896,503968,293808,114624,147664,105360,446480,184816,327120,340720,447248,354560,396096,408368,241200,282528,405104,209088,198256,194688,193024,204928,280416,156272,286112,189328,350304,225568,309776,143200,306752,573232,102768,248208,297712,428688,254592,394192,318512,417536,360624,340384,323440,289392,337072,502944,519584,148608,542784,326416,523088,66240,389808,558992,166496,466736,26224,172112,348832,107456,162256,375984,506000,116544,27504,233328,571408,557056,759280,548624,359504,621328,262048,663696,437824,229056,318864,585312,423424,502224,1026368,494736,244144,282272,231744,450640,444368,206528,339648,353584,325456,515472,502784,342160,356928,543760,231552,648656,236784,287120,335216,69040,266640,348560,275440,359680,150848,122304,279008,419568,473472,774736,258304,1978144,303120,345584,570672,421664,283184,390608,128208,300784,367120,422016,292240,130656,188544,446256,431872,444288,266096,246736,212352,588848,221648,151536,233968,769360,335744,70800,547120,173136,315168,439952,301952,414560,261232,396784,225376,398384,248416,379376,295808,282864,440928,334128,311792,570240,244480,712064,214496,450768,122272,137232,343312,420400,274096,365616,232672,247264,382320,230816,480624,441248,266800,294896,393040,184896,384592,210624,266832,252624,228288,185360,192720,358608,297296,231968,191312,697184,195872,608016,584880,398944,236320,187280,209424,319344,186064,246624,196192,307808,290112,218272,285904,119008,192880,252016,536528,223200,122368,277872,254944,171504,280112,231872,529056,248512,554304,248176,206960,143104,470848,918480,273616,269808,523056,375216,722848,266688,877504,223744,163600,352496,418992,146976,163328,346816,121056,246336,783152,265392,584016,444608,398192,371344,336976,773888,504960,215584,268048,106592,549776,386464,271584,231696,170496,226192,225408,152208,209808,215728,182976,415168,579056,328992,362096,292080,188688,145072,89376,93792,82144,230608,294832,172080,214288,250720,185568,346736,179248,225984,689536,278704,341504,114656,250064,146032,94448,377168,356176,56000,332352,83584,141616,563728,111440,140864,372784,123136,211264,237728,166528,202224,251584,399360,294640,354592,181232,192224,168048,122144,176448,277552,190208,166752,140800,432336,363936,261616,135488,234960,125520,198752,231616,253008,235024,548512,159120,88416,185168,254832,262704,492416,178592,389664,154384,214656,436096,131440,174688,282176,406480,162608,209152,251648,156128,214848,409424,123968,447328,134032,184624,291984,254144,379232,698336,206592,230992,163088,610592,366768,365232,331440,206656,294144,289632,163696,337008,292720,332688,371904,72656,509792,230896,110944,365824,245200,192016,454144,222416,110224,111056,512416,252544,249152,225984,188192,172544,177760,390416,273728,186032,274048,285456,172768,104704,519840,167424,236560,293872,251504,276464,229408,169824,138144,191712,186144,223840,274336,513024,197184,194704,590816,241984,316112,466512,121424,292016,273168,278128,220544,492928,207952,253264,113248,161504,835968,502720,453376,131808,370032,191872,250080,121584,603552,157376,366416,334016,313744,420448,354416,369360,332496,312752,494096,138336,150896,130656,677456,836784,340176,303744,360240,171968,383248,92448,337632,313664,275056,215248,174512,337184,430944,283072,349344,57616,218304,263632,124320,420976,250896,187616,175824,126384,333952,282448,358928,188960,213712,247424,100144,165472,1196784,174960,140256,215456,124096,449952,393328,409360,241840,317376,350368,239616,88752,231952,333328,455440,237104,226224,211808,229536,378592,151408,144144,429168,294240,176864,201872,257600,714624,262800,248896,213088,210384,341120,255104,154192,446912,283568,374016,201328,107952,240464,184208,166896,188496,215056,125696,278608,224864,190880,352928,148864,304784,196960,279184,190976,713840,447184,212448,225184,140592,486384,224672,89584,224624,338128,63280,161712,196048,432592,349408,262624,310096,121696,420640,414880,111552,152096,548544,679872,230608,189216,306288,451280,217600,290400,419664,547136,139216,270208,250608,257952,122912,379392,273360,131536,238512,230480,189312,344352,253872,147136,438880,294384,421536,421856,163888,228816,414208,289840,220416,233952,215440,193664,203792,307728,225408,389376,385728,498032,564720,385840,417936,457088,285216,181776,213584,590704,224096,567120,365856,291856,151520,263296,253424,229616,83568,248064,183776,197808,245520,153408,197008,313296,170272,168128,374928,199152,526624,176720,398288,616704,103600,125136,150048,206304,288304,315680,416592,192544,374144,538544,213232,231824,466976,451792,227680,310272,204416,510160,488512,259632,323392,673008,146272,209712,433920,282832,304384,528944,220208,287872,299440,195072,226720,150912,294720,69104,494336,264400,396960,403328,233792,311840,578576,370672,275008,201744,149120,502736,322080,256944,422192,737712,216496,1052560,214752,328848,122176,216288,429104,300080,144304,230000,211616,211488,279456,114576,396208,182656,213792,316096,663648,206000,111488,200976,196960,120800,66512,181056,146448,120384,268896,358512,125408,96752,378640,187392,217728,241936,280688,273824,228336,385504,88352,367264,284912,181776,627696,250864,148256,255376,211136,284368,242272,257168,302960,360576,169184,229952,225312,178384,153248,217888,277824,394928,217520,110016,382160,118768,86784,249152,214656,296192,611104,690688,296192,383984,87024,269488,413680,106656,113600,185744,217024,344416,234000,259040,191376,168976,35744,409536,132512,130416,123376,157776,423648,166416,295760,134592,404352,174880,218960,233520,225072,198592,396480,321584,187040,381680,201024,333104,230464,226768,420464,511456,118528,197248,215056,238704,197712,175040,567728,138160,382608,136128,366960,333504,385856,132736,149776,552912,347120,270608,267200,109664,235408,336096,374560,415536,415232,125664,1107296,677712,240624,126912,184432,439024,153872,180096,122832,121760,387264,200416,257264,674624,381776,137168,97680,223616,282176,311392,372592,179536,137216,176928,444768,174896,297152,136000,507408,370768,132992,435984,377856,343920,221136,244576,210608,393104,217440,320272,249104,290864,447296,207264,233936,336448,296576,105824,302192,137696,230720,222832,247728,130288,366976,407056,274576,152192,416016,289664,131488,270608,291232,196544,280448,396976,306016,1223424,264576,256160,206976,199536,689040,345856,283872,146416,138160,287744,160992,468144,190320,285520,140752,249968,204464,316128,249376,170368,100992,249296,243680,358176,487440,167248,182912,414768,133136,164688,241616,130240,249392,169760,458416,324576,418288,202896,121360,108592,259872,189152,171408,271280,126864,308896,295888,230176,184368,124848,193712,97312,221536,167344,142336,227408,169696,417488,346896,199616,305584,272400,632048,184624,178112,364960,181600,247584,218224,280832,569952,262816,287968,279328,222400,205008,356768,278816,378736,313664,206640,202976,173920,447408,169376,243776,468048,249568,222816,227968,230864,174672,91824,202896,240464,268864,247024,220176,132976,272768,305264,152176,230912,414320,356048,531376,87264,293792,89808,122816,577168,163680,297072,149440,306816,345232,187472,344160,435680,372128,141184,294144,437216,292720,1213696,579984,253824,513616,453872,282096,417728,600592,366016,185280,161968,208176,286192,416480,556480,418720,366832,283808,576816,238160,537136,522592,80416,443664,1051008,343488,373824,454528,605728,598000,705152,707664,555344,329248,334416,347600,230560,325824,961344,253440,403744,381248,497024,573136,547152,211136,291152,500656,455552,386624,386016,466160,537088,668352,925136,368352,426592,351168,229520,380576,393280,880064,249008,456672,463760,430960,292688,515008,552864,502832,519536,550656,578304,453088,435680,148032,523728,937968,296336,630960,485888,237024,354096,392288,328880,403344,427168,530384,493744,186752,227568,558448,760640,243216,240432,557712,454208,500240,370016,442288,347360,411488,377968,1025184,412656,265264,339984,529808,532080,363136,504304,1246160,195888,484608,282624,187648,434912,557840,424928,577664,360672,311008,424960,760096,349120,461664,188992,370272,296128,213360,187040,256288,301696,216800,274672,214224,686864,453936,459456,695088,841568,136368,230656,251248,443536,493984,426112,367328,299408,582944,185376,408912,455360,473136,220368,207920,330480,295216,851504,437856,766672,824032,294576,198704,518608,358640,508336,216080,429680,808192,387904,615664,451888,279536,417776,452528,285536,328704,232608,512176,454608,123184,366528,230608,378608,190976,379120,421232,521024,115904,284304,311392,183008,166736,367840,255504,238944,385024,310784,669840,399072,436624,329936,305520,311536,273200,193968,296832,148928,197184,436160,695296,369632,247600,314256,505616,536272,326992,520352,333648,258608,3500128,185008,306384,262496,428016,225472,441280,230512,504832,450864,218784,291776,310352,185024,366592,142944,311312,412480,248640,420224,392016,197216,232976,241632,221808,243728,173312,522528,305088,420336,269952,545616,277680,377216,189536,283184,567120,216384,572192,878704,565248,255072,311712,506224,319264,619472,252400,544912,468208,670144,266768,1626832,578512,547760,253600,209376,539392,231280,173488,533088,1970784,293792,301632,371760,530576,418256,536880,308768,280576,274608,185600,99552,233104,255712,617344,424448,173152,76752,114912,1000128,561408,293360,376368,324032,452080,365920,206704,366736,303184,295104,251808,289552,368944,418272,854352,109392,284000,386080,335808,334704,1689392,441776,135008,209280,1024080,198480,637168,363904,394832,316016,381200,268176,193888,467504,569360,270336,293456,268064,272016,354896,274512,238464,575872,563200,380080,124416,596384,211680,403904,113792,333040,247424,413408,313392,235136,412784,126336,212640,445568,389136,366912,386224,332672,190096,424896,350080,331744,454896,362416,514464,501632,176128,195472,153200,442416,320176,495648,179744,464976,282544,194736,572704,423456,348144,386048,1323584,552336,295680,509728,269360,168496,219600,262416,229344,202752,242336,619424,99808,355296,192144,296128,295600,286576,106976,220496,390192,581008,277216,305680,190512,168112,194928,224496,344032,539552,917552,355808,261312,172144,307872,132224,249648,371488,519280,228432,593232,334000,339776,78688,277856,301968,355520,250384,388656,140624,182944,291296,679248,360224,278928,465984,181424,636912,195296,178304,244320,286224,371360,301776,361392,227856,353600,253168,571664,170192,321680,629968,131296,355584,604144,193968,724336,298000,429168,308016,85376,230896,363488,182896,455760,562640,661728,372784,249952,690208,637264,424512,372512,575824,549648,689664,468656,425616,146144,869184,513680,614016,884144,683232,220640,151168,510128,797472,386512,125584,490704,1707040,293840,366160,293328,430096,238864,337184,429520,532720,703248,445952,360944,161520,295776,126384,333104,92880,363520,583136,459504,129216,344672,522784,275280,377424,117488,437312,418160,568976,409440,105648,307520,200496,460928,154384,241040,272800,295040,153520,203952,264784,292288,255040,374304,250736,145968,488752,232944,283808,386704,282880,249264,291904,335296,230752,211200,196496,274064,459968,252464,307952,203264,262672,149712,317008,299808,152880,278368,294736,631488,156480,287184,240560,124688,154192,198544,145360,228816,660512,583872,549200,202256,153152,141424,288288,249296,239392,186960,63072,211440,539264,209152,287152,311312,238816,312704,577984,236144,173184,226992,196208,152816,426192,194224,231616,256592,149712,185632,194352,166752,585968,278352,704736,631696,313728,395312,329680,371856,172512,198672,334064,190272,260304,205632,137760,304944,610400,231168,138288,421280,504224,197952,513552,324720,308688,357792,282656,183376,354048,270512,254976,284768,248944,202640,392384,121280,388608,135472,246592,338960,190368,211712,742320,131984,322128,592848,241664,382224,377696,514880,388224,296288,276160,171408,535984,82864,358160,169152,817264,574912,253648,337904,387200,250048,488144,251664,306880,290448,220384,362624,253088,269040,452080,401904,317152,273424,387824,252608,163712,279280,762576,326608,441216,543744,198672,312768,719408,1215584,300624,400240,337808,255232,232496,252752,515088,169584,136800,414176,362448,74048,233552,185120,248992,203360,385504,202960,317104,184816,440176,521232,223088,519648,366624,602192,282928,270272,421552,173648,389792,255312,230336,474160,220976,341520,706416,98928,253696,418144,706224,366032,226336,757072,248992,228016,271072,383104,830576,521584,194336,888736,373488,377648,443056,706032,348656,450368,263792,353264,295040,626720,385264,241040,561728,587616,191968,350000,135568,434912,265376,641600,328816,1108656,577088,426288,412704,549584,423216,762032,452096,659648,557072,445424,277488,576944,130048,398064,1574768,163168,391824,669216,675056,575712,61376,432448,267152,726512,284128,226704,435520,364224,291904,285056,449296,418016,531568,791568,10048,414304,110528,485040,270544,385360,210032,245888,377936,311552,386224,224496,394016,228976,295056,739776,254784,309488,155984,266608,533440,285424,409600,444896,246608,310320,360992,301792,249616,346432,552784,230496,509168,348144,577840,395488,249264,228416,348352,120336,381568,120768,158016,403456,258576,180352,275952,376816,346688,529552,293248,187312,285968,468800,362640,395456,277584,429408,243376,135792,349520,263808,330544,346464,413632,223968,295616,239984,164896,270784,328336,415792,306480,421696,514912,291936,503440,502416,382128,709024,388400,408944,256384,220848,647664,561616,457952,153392,468624,299376,522112,255248,103104,680128,169376,224720,296080,222864,190080,392192,428272,884032,197568,558400,83392,418992,423504,214048,346480,262176,414816,316464,578464,296016,243424,513760,349552,518288,246448,306368,311568,214704,470416,707456,169616,221824,421744,285584,388048,378800,85632,169392,593488,211216,360160,420704,312832,262368,239168,441664,296384,398128,192304,132368,215664,226976,453728,153664,239296,140800,309776,441200,534688,221968,274000,283008,202000,365120,651776,374464,223568,176544,308896,115216,384240,227248,209664,337456,532080,286816,377280,182768,131712,215872,187840,420112,168400,263904,484192,466528,495632,178320,231456,246544,300192,297568,303056,263264,534720,747120,340192,955216,703664,301568,444208,239152,447808,278864,226496,181248,277264,295760,434016,246944,237760,517376,249856,256992,674016,452560,254944,108192,568672,195184,339024,183536,348640,238656,422528,643312,250112,125344,678320,248592,293728,295168,325712,330208,663344,110768,367792,396000,270768,379008,194256,359504,557776,410400,173392,263504,169296,185856,250928,289520,229648,193952,366320,564448,204864,266640,233696,283888,354256,201408,247584,80928,401968,213264,409952,413520,422496,385840,286016,345536,299328,353824,204240,375184,440016,611648,337920,431824,184256,488976,300816,622736,619968,471888,247136,391648,370144,295184,373344,125936,340336,228016,390720,610432,354896,636800,415584,454624,575344,89664,295104,310416,571792,373872,347904,499616,303184,428144,268704,66032,265152,292256,715936,458192,579136,736240,676288,379344,289168,413120,123472,180672,422032,181376,289040,293888,359584,172768,250352,72720,210912,265232,458672,446128,217968,420944,819184,293504,245872,652672,296624,347520,173744,271392,223760,184400,150544,492112,516304,411232,202208,283088,506096,264512,259856,261840,227888,289808,248912,425344,395760,232224,441184,377632,290160,575248,367728,506512,175392,165936,129328,533296,108128,207200,197584,183680,168912,311952,806736,188672,677120,376432,254192,358336,515488,441328,608432,366960,234640,224560,283392,217808,290384,437248,572592,411760,674432,361488,116912,204880,232976,497760,827632,416592,471072,682160,178176,283760,322048,250656,188896,496576,761904,383968,348848,374144,611776,263680,116976,265888,357792,225216,248832,238480,227264,230448,174336,374336,929504,227504,673568,346128,138192,102848,286816,277072,213552,887968,498640,206864,414992,391664,169648,249488,166352,175136,482432,535056,341728,188064,391888,230528,345072,330128,249376,406608,432288,490720,292576,315168,283056,219888,275200,148016,258896,602704,192288,180560,341600,547664,201936,246304,727360,360432,430976,378992,303056,357824,261824,390880,513376,171104,528016,291664,151056,200720,554688,717936,536784,513744,214448,544960,276000,137632,339232,236528,162816,360816,312704,273072,218640,184624,233264,232512,124080,382672,402656,656224,416768,517440,283856,297392,389024,312112,136416,236640,546144,302768,569056,642160,572112,310224,251760,134544,212432,198320,105072,167888,122848,359168,181216,704736,296032,173488,435744,255568,117392,114688,185088,169248,361968,446384,186288,248256,293392,274752,113776,168208,338448,295920,246352,201648,165600,128016,282912,221376,226528,174960,148992,148704,271440,285472,408800,141440,230560,212768,226720,275632,174576,261952,603456,150480,231248,204048,191008,213904,743952,222288,199632,167056,246208,390832,510576,169824,712608,230752,565344,569392,448160,473168,226944,161472,315136,257952,648016,424832,271856,512816,439664,261008,296640,191408,133392,153440,113184,209024,224944,401968,193984,367680,196944,248304,352976,386720,140480,288240,121184,431248,683008,342960,360048,336416,512128,241200,627440,184352,455696,221680,337648,170768,129360,978672,435792,403920,459392,457056,264672,640352,308880,261216,173680,164512,377488,352448,249056,89264,581488,181312,361088,332896,120496,235856,124992,273056,265232,120544,447232,283120,588336,203232,126928,102800,573616,258352,209104,341200,516816,368384,315104,195184,291872,136064,200224,368880,248400,450176,379312,332912,548768,730880,140320,231008,244176,210064,191312,126896,273984,216784,417760,218704,97680,202608,613344,148240,704032,393872,135920,185520,247952,686944,242992,372224,293072,193648,8288,730464,125424,196528,534688,286944,308912,116496,286480,201936,198416,588720,166528,408928,221904,201248,390720,277216,310848,514976,97712,182816,516400,371568,191664,455296,335088,310240,516096,139728,289840,312176,227472,202288,223968,209376,359408,866624,457744,159744,348784,158384,225488,295888,233440,99424,459136,338816,105088,192448,228864,95744,436720,138784,124064,147904,593408,249152,346576,305424,424528,198464,268256,147744,206496,126464,229664,440544,657200,280752,363744,176720,66624,693136,292608,230176,381824,122048,164480,244864,223584,439632,230960,126704,194784,96784,269520,199536,340512,135536,448544,195584,150480,391792,365216,289744,299680,376528,205984,530160,146704,171504,216704,100768,433088,361280,187008,154176,188064,116432,224480,212272,224592,248976,290608,294512,492800,248688,184160,119040,166544,231040,143168,272928,184432,200832,40496,162400,291776,182560,228720,249232,216720,218176,223408,204608,255536,147664,184048,218880,674736,100688,91232,267936,253120,257392,253504,185360,296912,591440,125616,258832,382368,170512,150848,234912,226832,127088,168128,332528,295648,164176,461232,286256,182000,186992,295536,231584,231088,227456,378864,272256,277744,172336,252800,575056,167088,197104,218720,373280,423856,387488,462448,247472,209744,194624,507248,148464,112768,435472,123456,169264,181168,238128,296224,214704,286864,291408,215728,277792,401504,173648,121040,91920,243616,206176,99888,192672,142448,428480,291248,1340192,124144,250896,243328,347152,377680,174016,194464,103536,224496,251248,154208,177632,345808,426512,269264,227072,184144,354768,164512,171968,456672,219504,375696,189136,199744,303136,475344,437376,225344,143840,208544,95472,166864,148080,156048,125456,104128,167232,225312,149520,258016,218768,292720,237824,182512,232000,180096,277440,199872,241264,417472,201552,98672,167536,276864,146672,187744,376976,249712,238128,231040,178944,234160,231104,229808,334400,211808,136432,191856,466784,185776,156288,243456,100048,171472,143296,184272,223024,158352,408208,203984,182560,306752,221328,136112,180560,142160,242272,225472,2625312,173552,168512,137264,142688,75216,133680,178416,116480,248880,246352,366256,141872,337936,105472,124720,352208,95952,258832,258960,115600,210240,245440,201552,263680,191376,221584,143440,191248,174240,355008,209968,209152,149824,208864,456192,355344,185872,339280,280448,358928,362672,156192,359136,102848,297072,173824,227824,169648,139760,245792,220704,253856,193408,430704,406480,449408,267824,195872,159552,179888,25776,221456,405168,184160,186848,147664,390992,413968,141200,199008,277040,182896,116432,222880,161088,115120,229824,499616,192992,248640,199472,356016,337200,207344,621872,149904,296896,153040,704464,128816,348416,151728,495552,135392,187600,187136,239808,215296,129392,217776,217760,230544,116144,299968,313120,281408,243488,216688,379632,423840,190752,262640,439760,198688,262688,99888,92688,143680,285296,168720,510432,167184,213936,297392,400912,276624,175344,276608,184992,101888,187296,213648,146944,219248,190688,267936,144896,127072,202384,127888,253536,165440,184496,102576,215856,687552,143712,100240,166896,145936,122224,237920,248912,120544,205392,100928,172224,258576,125552,137744,294992,185664,201664,145888,234912,155568,193328,249888,67696,265280,343696,230016,60192,291568,226000,513408,380880,233136,193648,123168,231424,246640,170848,115056,87184,102704,112976,530848,325616,172224,220576,182032,173680,239968,134400,237200,239936,443728,306256,170016,222656,234304,225440,186512,155344,561376,98944,311840,141376,116672,409696,92672,216704,141488,168832,98768,291728,369360,192816,172032,371952,205680,410944,133104,199168,267520,195792,503744,222224,504240,333824,134848,129728,132192,269856,203664,300864,123920,194960,357712,414736,95408,152080,146480,122912,97568,163520,250784,416128,250000,142320,297248,219424,222976,228928,195712,196416,230896,102960,192608,170784,180688,131008,184144,226080,255440,128448,141520,254592,279536,95632,301312,384960,133072,295360,276576,260768,186512,265264,200080,117152,249888,285376,221712,187040,357248,152240,73552,203040,596896,189824,576448,443712,433312,257792,180976,275344,315408,287680,253824,119728,247872,175824,142000,148096,268912,279024,122992,258512,359808,303472,114928,380592,150496,232288,214112,126032,168992,279152,164000,303904,625136,197152,169120,195232,263856,222432,249504,121808,109696,344512,237840,231440,169360,134144,192160,208432,98656,98608,540464,187008,146448,197824,153568,249536,82688,355424,139296,120512,350784,217424,26208,264752,280864,120224,282688,125152,462000,190880,186512,230624,292176,322368,99888,273696,144272,146448,136432,294816,538496,261936,218864,267952,297200,197792,297984,151280,199232,211280,208960,199632,62800,224256,249312,290320,229040,141728,702512,884688,134144,104528,180416,185696,143552,281888,280752,257360,368544,138368,229520,221952,115888,183104,112928,342912,201888,238032,260320,112464,352912,191888,198000,138192,114112,191680,328064,191120,176096,229904,162432,116480,508352,173184,295856,121488,118928,185664,222544,249376,167056,340688,288576,159120,187392,25296,200736,249232,283920,114800,87616,381120,246512,309424,74688,121696,264576,323728,234896,183152,119376,281632,195248,185744,333520,227616,183648,92496,243120,91760,131504,125376,275568,105392,352048,499136,126368,130992,175808,205152,250096,249616,178304,184320,173136,250768,337584,218608,91120,110688,225136,135744,182592,354496,452448,136160,265680,231376,115088,120208,389120,537056,229936,199472,317168,638960,1024768,378496,371200,556576,171824,436224,208560,141968,305296,391648,262464,1037824,328864,321296,280128,194880,349776,519008,443632,408000,184272,286064,122320,194176,171104,228752,130080,331392,489840,441312,256512,603248,328144,216768,391664,277840,228480,412224,170016,592544,255584,275776,654512,241264,289232,391808,191248,226256,247856,248816,110192,199552,184912,205584,233824,238864,1084192,121232,262736,215120,459472,121136,165808,933824,254528,142832,169600,428992,140816,142192,571824,586272,347792,360816,239584,421888,222944,1228592,190976,231824,141616,204224,133920,385408,533648,214816,290864,126208,362496,273456,227744,253056,368272,305744,103024,342144,233968,332048,269792,178016,328720,551904,125312,149920,144880,90816,250848,682240,307344,171344,243104,288640,444224,375280,189136,230576,376000,210928,196208,199872,311376,211408,373120,210592,195456,194576,177344,162400,437168,214224,692976,352464,129456,225552,251664,348784,264096,77856,214768,214432,127968,442704,255200,184432,134432,204176,206688,205456,186016,186144,217056,308288,282784,222560,258928,287296,214080,208864,230752,234832,468576,127040,218944,205760,215216,230272,187424,293824,416496,230416,212384,272704,138304,393952,185840,345952,217584,161904,284496,169680,837024,289840,269232,174976,522048,185424,125056,216208,167328,148608,343232,142064,234944,388608,171168,456368,269376,108912,202464,431440,194544,549024,383296,206144,230528,192000,398976,361840,398976,189408,248528,202064,336000,330160,209008,295104,139760,238752,169440,511168,254816,197424,363536,250352,160992,410192,474944,157232,538080,169616,294624,372944,213088,356112,491600,504336,94896,133504,154304,190032,242512,299792,198624,150928,242016,184752,278080,190656,262672,168576,197184,291808,83920,600880,295216,237520,224112,204960,289216,467472,376368,156240,296352,404720,289744,531888,342416,229216,242864,139760,232768,238816,120048,264416,436704,484528,99136,185232,152816,261120,394384,248528,180144,157136,262688,371952,575600,232608,175680,198192,219968,182896,574736,266096,27872,104496,196720,120880,253232,196048,223632,94864,148208,270704,292400,251776,254512,89504,290688,162736,184304,537296,312448,247104,130560,240752,231696,339344,226928,275584,267328,247264,459152,226576,299216,215936,314912,390384,328960,347616,636096,301248,286464,241568,383728,170784,130496,249488,351120,299968,263008,524768,229120,379504,306256,191680,1186688,357520,279024,488624,233872,632656,796016,256784,424272,384592,344864,424912,409744,379088,433824,203856,285904,230848,453296,172976,231120,141968,556320,166608,289328,372256,319232,544624,249920,268112,154016,245984,249104,320864,189136,218864,468128,376768,373344,436496,229264,166832,220096,390928,153280,344800,219984,559232,432336,346640,170096,308928,533824,253648,671760,163984,370016,275760,212528,222064,192128,130544,233888,216672,188480,281056,286944,172288,372720,461024,529696,281872,268832,170048,122800,360000,206432,339952,119280,351920,422912,302544,201280,289552,231616,252160,166032,439856,192176,184384,182608,275872,154688,199184,251856,189968,303600,129664,263584,233040,445888,337856,438032,126976,707776,101072,237312,382960,151488,373984,135664,343888,704192,192288,258640,260704,292032,574976,315440,471984,346016,198544,125648,267488,357120,453424,289184,362640,345536,255808,271232,211088,196304,251056,250048,187792,177792,255328,151264,361504,186512,422784,478032,385712,444336,187296,229088,183600,359632,476512,187712,105456,387296,217472,524112,134784,570496,347552,220688,78896,738800,327520,192368,114896,269264,283744,201888,452032,189472,422128,399344,309888,89504,181744,273200,171168,206000,499904,650880,633344,142304,471248,190416,219440,240016,99120,274016,195504,286400,637472,230432,689280,125856,143552,271088,331168,324800,231552,231984,4672,153504,265328,279456,248560,233296,200624,442624,338048,246576,199360,168800,528880,328384,680896,555904,371520,157616,189104,237840,550448,672416,289568,1148976,248816,380304,274704,239328,532656,564640,301216,237312,180016,97760,275088,133280,383344,286480,354240,296768,264768,151808,345968,192720,175328,502368,383232,741696,200896,587504,339616,469808,333264,226288,628960,326064,382176,453040,302736,392576,282112,230736,501024,729056,216880,299888,195984,581152,506496,222608,413024,1070896,405216,352976,542144,634416,368144,433840,1675104,740720,606688,140224,1171056,165200,198928,135248,403824,227968,281152,331312,206192,151904,543984,299440,187712,346192,362480,266320,417872,463696,189280,356096,293152,336816,528976,303168,347088,416784,535312,277792,254944,356000,188112,366944,457792,587776,240336,289296,115872,438944,382144,319312,638208,583712,510112,549936,516928,88784,196576,729936,387328,367008,375200,555984,341248,229216,266256,456400,464464,271536,448432,380736,512240,378192,1020752,383440,721952,262864,289344,249728,383680,664912,259376,643456,136352,291072,210528,353840,314016,294144,382976,1560352,248400,309216,413184,362000,202560,360416,597392,712208,174304,108992,344096,199568,433616,121088,498960,287360,729648,455984,262960,236016,187568,278416,184544,171520,382032,390912,334928,144352,550304,240608,186496,219760,222432,147216,380192,420512,74912,240912,92000,380688,359792,387680,153232,110576,346128,226096,280080,248384,264032,224896,331648,247280,385216,386864,195136,202752,341392,191872,125104,377472,526480,452208,420048,346592,540832,386544,290080,278128,540256,886928,339152,771632,264320,512912,228448,1048000,441568,181808,281008,649072,303088,95120,342544,662672,811392,375888,248944,419392,509328,230208,165744,404384,291968,339440,186432,42768,448544,277872,232960,411552,42160,468768,302512,385728,692800,371504,305168,399408,1188000,346880,554448,385552,327152,196624,133680,302816,411840,126064,616928,212416,621568,367456,370144,319120,389696,229632,409664,568960,505920,503792,260704,282592,1433360,151840,661584,308816,605536,423568,549424,635664,522896,89648,195920,99600,245264,287408,228576,410768,169168,390432,570864,114752,507952,389344,566672,288464,381728,444336,529984,350128,836256,191424,340624,621504,380416,117728,354896,139728,512560,142640,184512,186368,329696,193296,511696,348976,384160,673824,307456,483808,518656,304432,441088,188608,336880,420736,466960,447168,433600,188416,579120,314816,555360,263136,340192,609808,364144,559328,471776,410336,426528,492176,433328,917104,726640,437184,173344,332096,354304,502416,549712,670064,511824,408832,255008,426928,340816,288832,771744,386400,187296,555504,338000,568240,190032,285168,215488,238912,293472,293200,288240,275152,191808,336688,254208,250800,390624,945680,537888,258576,565648,469696,704576,163680,1835504,249328,263392,821152,511104,319888,266848,249584,505120,389904,542000,208336,402432,527248,697712,436128,394160,611632,467920,453280,175552,718384,442320,1166928,211024,517360,538528,422608,707728,459552,446256,544096,696672,1047856,582000,237344,308704,197136,372768,223744,391456,775888,412736,700736,468496,387440,375824,533792,563856,308864,691936,26528,2707040,377024,253936,846848,285744,522816,650144,328592,604448,306576,660560,197600,560112,373808,463104,509584,407712,376672,775248,17664,386448,149632,715648,256560,387408,451280,544432,224560,670480,653344,198624,889328,506000,231216,732944,541360,439536,303136,270528,1565088,331968,349632,349744,261040,1480864,356960,687600,199824,328256,1575472,282992,434960,134912,1203040,507600,364976,462096,699600,434576,1058528,738544,714448,570480,1153184,275200,186800,168720,1021856,3533360,376512,376848,707792,330304,738672,238448,379744,244096,438336,490592,781792,135984,404176,344720,282304,274976,279328,505360,277824,254480,283088,154240,147920,432288,222848,428256,104416,778160,232976,308464,188000,292288,421616,234848,190896,575408,548960,108208,123296,546816,585136,124864,590352,296576,127760,550896,455696,122560,377872,310368,195616,517280,542656,250368,414224,378816,110080,290016,620016,670240,373328,231088,450944,369632,134512,430960,188512,360576,287040,671280,212080,349856,1236064,328608,192944,212464,517968,666048,583264,270448,648224,380512,761984,181696,681296,275440,175728,378944,230048,282928,443808,554176,157088,510480,364816,428448,590528,320336,288544,193504,418544,354160,88848,214160,435920,420608,441504,572384,388096,137328,461440,226352,89840,566752,300704,435088,478432,158016,346992,442288,282496,250592,129360,213632,356416'.split(',').map(v => Number(v) / 10000);
+const POP_DEFAULT_UNIT = 'migliaia di €';
+
+const FONT_UI = '"Titillium Web","Segoe UI",system-ui,sans-serif';
+const FONT_M = '"STIX Two Text","Cambria Math",Cambria,"Times New Roman",serif';
+const SPEEDS = [1,2,3,4,5,6,8,10,15,20,30,50,100];
+const $ = id => document.getElementById(id);
+
+/* ---------- formattazione numeri all'italiana ---------- */
+const FM = {};
+function F(x, d){
+  if (x === null || x === undefined || !Number.isFinite(x)) return '–';
+  const f = FM[d] || (FM[d] = new Intl.NumberFormat('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d}));
+  return f.format(x);
+}
+function decimalsOf(step){
+  for (let d = 0; d < 8; d++){ const v = step * Math.pow(10, d); if (Math.abs(v - Math.round(v)) < 1e-7 * Math.max(1, Math.abs(v))) return d; }
+  return 8;
+}
+function pct(x){ return F(100 * x, 1) + '%'; }
+
+/* ---------- distribuzioni ---------- */
+function phi(x){ return Math.exp(-0.5 * x * x) / 2.5066282746310002; }
+function erfc(x){
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z*z - 1.26551223 + t*(1.00002368 + t*(0.37409196 + t*(0.09678418 + t*(-0.18628806 + t*(0.27886807 + t*(-1.13520398 + t*(1.48851587 + t*(-0.82215223 + t*0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+function Phi(x){ return 0.5 * erfc(-x / Math.SQRT2); }
+function invNorm(p){
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p <= 1 - pl){ q = p - 0.5; r = q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  q = Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+function lgamma(x){
+  const g = 7, cf = [0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1; let s = cf[0]; const t = x + g + 0.5;
+  for (let i = 1; i < 9; i++) s += cf[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(s);
+}
+function betacf(a, b, x){
+  const FPMIN = 1e-300; const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+  for (let m = 1; m <= 400; m++){
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function ibeta(a, b, x){
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return (x < (a + 1) / (a + b + 2)) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+function tCdf(t, df){ const p = 0.5 * ibeta(df / 2, 0.5, df / (df + t * t)); return t >= 0 ? 1 - p : p; }
+function tQuantile(p, df){
+  let lo = 0, hi = 2; while (tCdf(hi, df) < p) { lo = hi; hi *= 2; }
+  for (let i = 0; i < 200 && hi - lo > 1e-12; i++){ const mid = (lo + hi) / 2; if (tCdf(mid, df) < p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+/* ---------- generatore casuale con seme ---------- */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashSeed(s){ let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+
+/* ---------- numeri "tondi" per assi e classi ---------- */
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticks(lo, hi, n, minStep){
+  let step = niceStep((hi - lo) / Math.max(1, n)); if (minStep && step < minStep) step = minStep;
+  const out = []; for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 * step; v += step) out.push(Math.round(v / step) * step + 0);
+  return {out, step, d: decimalsOf(step)};
+}
+function niceBin(raw){
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; let best = 1;
+  for (const v of [1, 2, 2.5, 5, 10]) if (Math.abs(Math.log(v / f)) < Math.abs(Math.log(best / f))) best = v;
+  return best * p;
+}
+
+/* ---------- stato ---------- */
+const st = {
+  pop:null, N:0, mu:0, s2pop:0, sigma:0, unit:'', popInfo:null, popIsDefault:true,
+  n:80, K:100, conf:0.95, z:0, t:0, se:0,
+  samples:[], sel:-1, playing:false, raf:0, lastT:0, acc:0, speed:8,
+  rng:Math.random, bins:null, binOverride:0, filter:'all', tableCount:0, tableShown:0, catRange:[0,1]
+};
+
+function setPopulation(arr, unit, isDefault){
+  const N = arr.length; let s = 0; for (const v of arr) s += v; const mu = s / N;
+  let ss = 0; for (const v of arr){ const d = v - mu; ss += d * d; }
+  const sorted = Float64Array.from(arr).sort();
+  const q = p => sorted[Math.min(N - 1, Math.floor(p * (N - 1)))];
+  const mn = sorted[0], mx = sorted[N - 1], med = N % 2 ? sorted[(N - 1) / 2] : (sorted[N/2 - 1] + sorted[N/2]) / 2;
+  let xmax = mx; const q995 = q(0.995); if (mx > q995 + (q995 - mn) * 0.25) xmax = q995;
+  const xmin = (mn >= 0 && mn < (xmax - mn) * 0.5) ? 0 : mn;
+  const w = niceBin(Math.max((xmax - xmin) / 46, 1e-9));
+  const lo = Math.floor(xmin / w) * w; const nb = Math.max(1, Math.ceil((xmax - lo) / w + 1e-9));
+  const top = lo + nb * w; const counts = new Array(nb).fill(0); let beyond = 0;
+  for (const v of arr){ let i = Math.floor((v - lo) / w); if (i >= nb){ if (v > top) { beyond++; continue; } i = nb - 1; } if (i < 0) i = 0; counts[i]++; }
+  st.pop = Float64Array.from(arr); st.N = N; st.mu = mu; st.s2pop = ss / N; st.sigma = Math.sqrt(st.s2pop);
+  st.unit = unit; st.popIsDefault = !!isDefault;
+  st.perm = N < 65536 ? new Uint16Array(N) : new Uint32Array(N); resetPerm(); $('in-n').max = Math.min(1000, N - 1);
+  st.popInfo = {lo, w, nb, counts, top, beyond, mn, mx, med};
+  renderPopStats();
+}
+
+function resetPerm(){ const p = st.perm; if (p) for (let i = 0; i < p.length; i++) p[i] = i; }
+function readParams(){
+  const intIn = (el, lo, hi, def) => { let v = Math.round(Number(String(el.value).replace(',', '.'))); if (!Number.isFinite(v)) v = def; v = Math.min(hi, Math.max(lo, v)); el.value = v; return v; };
+  st.n = intIn($('in-n'), 2, Math.min(1000, st.N - 1), 80);
+  st.K = intIn($('in-k'), 1, 5000, 100);
+  readConf();
+}
+function readConf(){
+  let c = Number(String($('in-c').value).replace(',', '.')); if (!Number.isFinite(c)) c = 95;
+  c = Math.min(99.9, Math.max(50, Math.round(c * 10) / 10)); $('in-c').value = c; st.conf = c / 100;
+  const p = 1 - (1 - st.conf) / 2;
+  st.z = invNorm(p); st.t = tQuantile(p, st.n - 1); st.se = Math.sqrt(st.s2pop / st.n * (st.N - st.n) / (st.N - 1));
+}
+
+/* ---------- classi dell'istogramma delle medie ---------- */
+function setupBins(){
+  const se = st.se; let w = st.binOverride > 0 ? st.binOverride : niceBin(2.7 * se * Math.pow(st.K, -1 / 3));
+  if (10 * se / w > 300) w = niceBin(10 * se / 300);
+  const lo = Math.floor((st.mu - 4 * se) / w) * w, hi = Math.ceil((st.mu + 4 * se) / w) * w;
+  st.bins = {w, lo, counts: new Array(Math.max(1, Math.round((hi - lo) / w))).fill(0)};
+  for (const s of st.samples) addToBins(s.mean);
+  const auto = niceBin(2.7 * se * Math.pow(st.K, -1 / 3));
+  $('in-bin').placeholder = 'automatica: ' + F(auto, decimalsOf(auto));
+}
+function addToBins(m){
+  const b = st.bins; let i = Math.floor((m - b.lo) / b.w + 1e-9);
+  if (i < 0){ const add = Math.min(-i, 2000); for (let j = 0; j < add; j++) b.counts.unshift(0); b.lo -= add * b.w; i = Math.max(0, i + add); }
+  if (i >= b.counts.length){ const add = Math.min(i - b.counts.length + 1, 2000); for (let j = 0; j < add; j++) b.counts.push(0); i = Math.min(i, b.counts.length - 1); }
+  b.counts[i]++;
+}
+
+/* ---------- estrazione ---------- */
+function drawSample(){
+  const n = st.n, pop = st.pop, N = st.N;
+  const idx = N < 65536 ? new Uint16Array(n) : new Uint32Array(n), perm = st.perm;
+  let sum = 0;
+  for (let j = 0; j < n; j++){ const r = j + Math.floor(st.rng() * (N - j)); const tmp = perm[j]; perm[j] = perm[r]; perm[r] = tmp; idx[j] = perm[j]; sum += pop[perm[j]]; }
+  const mean = sum / n; let ss = 0; for (let j = 0; j < n; j++){ const d = pop[idx[j]] - mean; ss += d * d; }
+  const s = {k: st.samples.length + 1, idx, mean, s2: ss / (n - 1)};
+  computeCI(s); st.samples.push(s); addToBins(mean); return s;
+}
+function computeCI(s){
+  const hz = st.z * st.se; s.Lz = s.mean - hz; s.Uz = s.mean + hz; s.inZ = s.Lz <= st.mu && st.mu <= s.Uz;
+  const ht = st.t * Math.sqrt((1 - st.n / st.N) * s.s2 / st.n); s.Lt = s.mean - ht; s.Ut = s.mean + ht; s.inT = s.Lt <= st.mu && st.mu <= s.Ut;
+}
+function isExact(s){ return Math.abs(s.mean - st.mu) <= 0.02 * Math.abs(st.mu); }
+
+/* ---------- controllo della simulazione ---------- */
+function resetRun(){
+  stop(); st.samples = []; st.sel = -1; resetPerm();
+  const seed = $('in-seed').value.trim(); st.rng = seed ? mulberry32(hashSeed(seed)) : Math.random;
+  setupBins(); renderAll(false);
+}
+function play(){
+  if (st.samples.length >= st.K) resetRun();
+  st.playing = true; st.acc = 1; st.lastT = 0; updateButtons(); st.raf = requestAnimationFrame(tick);
+}
+function stop(){ st.playing = false; cancelAnimationFrame(st.raf); updateButtons(); }
+function toggle(){ if (st.playing) stop(); else play(); }
+function tick(ts){
+  if (!st.playing) return;
+  if (!st.lastT) st.lastT = ts;
+  const dt = Math.min(0.25, (ts - st.lastT) / 1000); st.lastT = ts; st.acc += dt * st.speed;
+  let drew = 0; while (st.acc >= 1 && st.samples.length < st.K){ drawSample(); st.acc -= 1; drew++; }
+  if (drew){ st.sel = st.samples.length - 1; renderAll(true); }
+  if (st.samples.length >= st.K){ stop(); renderAll(false); return; }
+  st.raf = requestAnimationFrame(tick);
+}
+function stepOne(){ stop(); if (st.samples.length >= st.K) return; drawSample(); st.sel = st.samples.length - 1; renderAll(true); }
+function drawAll(){ stop(); while (st.samples.length < st.K) drawSample(); st.sel = st.samples.length - 1; renderAll(false); }
+function select(i){
+  if (i < 0 || i >= st.samples.length) return;
+  if (st.playing) stop();
+  st.sel = i; renderCharts(); updateSample(); markSelRow(true);
+}
+function updateButtons(){
+  const k = st.samples.length, done = k >= st.K;
+  $('b-play').textContent = st.playing ? 'Metti in pausa' : done ? 'Ricomincia l’animazione' : k > 0 ? 'Riprendi l’animazione' : 'Avvia l’animazione';
+  $('b-play').setAttribute('aria-pressed', st.playing ? 'true' : 'false');
+  $('b-step').disabled = done; $('b-all').disabled = done;
+}
+
+/* ---------- canvas: utilità ---------- */
+function colors(){
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  return {ink:g('--ink'), muted:g('--muted'), rule:g('--rule'), soft:g('--rule-soft'), sigma:g('--sigma'), stima:g('--stima'), miss:g('--miss'), bar:g('--bar'), barHi:g('--bar-hi'), pop:g('--pop'), panel:g('--panel'), curve:g('--curve'), sel:g('--sel')};
+}
+function prep(cv, H){
+  const dpr = Math.max(1, window.devicePixelRatio || 1); const W = Math.max(240, cv.clientWidth || cv.parentElement.clientWidth);
+  cv.style.height = H + 'px';
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw) cv.width = bw; if (cv.height !== bh) cv.height = bh;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return {ctx, w: W, h: H};
+}
+function seg(ctx, x0, y0, x1, y1){ ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+function xAxis(ctx, C, m, pw, y, xlo, xhi, sx, title, gridTop){
+  const tk = ticks(xlo, xhi, Math.max(4, Math.floor(pw / 80)));
+  ctx.lineWidth = 1;
+  if (gridTop !== undefined){ ctx.strokeStyle = C.soft; for (const v of tk.out){ const x = Math.round(sx(v)) + 0.5; if (x >= m.l && x <= m.l + pw) seg(ctx, x, gridTop, x, y); } }
+  ctx.strokeStyle = C.ink; seg(ctx, m.l, Math.round(y) + 0.5, m.l + pw, Math.round(y) + 0.5);
+  ctx.fillStyle = C.muted; ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const v of tk.out){ const x = sx(v); if (x < m.l - 1 || x > m.l + pw + 1) continue; seg(ctx, Math.round(x) + 0.5, y, Math.round(x) + 0.5, y + 5); ctx.fillText(F(v, tk.d), x, y + 8); }
+  if (title){ ctx.font = '13px ' + FONT_UI; ctx.fillText(title, m.l + pw / 2, y + 27); }
+}
+function yTitle(ctx, C, x, ymid, text){ ctx.save(); ctx.translate(x, ymid); ctx.rotate(-Math.PI / 2); ctx.fillStyle = C.muted; ctx.font = '13px ' + FONT_UI; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(text, 0, 0); ctx.restore(); }
+function unitSuffix(){ return st.unit ? ' (' + st.unit + ')' : ''; }
+
+/* ---------- istogramma delle medie ---------- */
+function drawHist(){
+  const cv = $('cv-hist'); const H = window.innerWidth < 640 ? 320 : 410;
+  const {ctx, w, h} = prep(cv, H); const C = colors();
+  const m = {l: 54, r: 18, t: 12, b: 50}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const b = st.bins, nb = b.counts.length, bhi = b.lo + nb * b.w;
+  const xlo = Math.min(b.lo, st.mu - 5 * st.se), xhi = Math.max(bhi, st.mu + 5 * st.se);
+  const sx = v => m.l + (v - xlo) / (xhi - xlo) * pw;
+  const peak = st.K * b.w * 0.3989422804014327 / st.se;
+  let maxC = 0; for (const c of b.counts) if (c > maxC) maxC = c;
+  const top = Math.max(peak, maxC, 1), ymax = top / 0.68;
+  const sy = v => m.t + ph - (v / ymax) * ph;
+
+  const yt = ticks(0, top, Math.max(3, Math.floor(ph * 0.68 / 42)), 1);
+  ctx.lineWidth = 1; ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 8, y); }
+  yTitle(ctx, C, 6, m.t + ph * 0.66, 'frequenza');
+
+  const sel = st.sel >= 0 ? st.samples[st.sel] : null;
+  const selBin = sel ? Math.floor((sel.mean - b.lo) / b.w + 1e-9) : -1;
+  for (let i = 0; i < nb; i++){
+    const c = b.counts[i]; if (!c) continue;
+    const x0 = sx(b.lo + i * b.w), x1 = sx(b.lo + (i + 1) * b.w), gap = (x1 - x0) > 6 ? 1 : 0;
+    ctx.fillStyle = C.bar; ctx.fillRect(x0 + gap, sy(c), x1 - x0 - 2 * gap, sy(0) - sy(c));
+    if (i === selBin){ const hh = Math.max(3, sy(c - 1) - sy(c)); ctx.fillStyle = C.barHi; ctx.fillRect(x0 + gap, sy(c), x1 - x0 - 2 * gap, hh); }
+  }
+
+  // curva normale attesa
+  ctx.beginPath();
+  for (let i = 0; i <= 260; i++){ const x = xlo + (xhi - xlo) * i / 260; const y = st.K * b.w * phi((x - st.mu) / st.se) / st.se; const X = sx(x), Y = sy(y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+  ctx.strokeStyle = C.curve; ctx.lineWidth = 2; ctx.globalAlpha = st.samples.length ? 1 : 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+
+  // linea di mu
+  const xm = Math.round(sx(st.mu)) + 0.5;
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; seg(ctx, xm, m.t + 18, xm, m.t + ph); ctx.setLineDash([]);
+  ctx.fillStyle = C.ink; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  ctx.font = 'italic 15px ' + FONT_M; const muTxt = 'μ = ' + F(st.mu, 2); ctx.fillText(muTxt, xm, m.t);
+
+  xAxis(ctx, C, m, pw, m.t + ph, xlo, xhi, sx, 'media campionaria' + unitSuffix());
+
+  // intervalli del campione selezionato
+  if (sel){
+    const yz = m.t + ph * 0.13 + 6, ytt = m.t + ph * 0.245 + 6;
+    ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; seg(ctx, sx(sel.mean), yz, sx(sel.mean), m.t + ph); ctx.setLineDash([]);
+    ctx.restore();
+    bracket(ctx, C, m, pw, sx, sel.Lz, sel.Uz, sel.mean, yz, sel.inZ ? C.sigma : C.miss, sel.inZ ? 'σ nota' : 'σ nota: non contiene μ');
+    bracket(ctx, C, m, pw, sx, sel.Lt, sel.Ut, sel.mean, ytt, sel.inT ? C.stima : C.miss, sel.inT ? 'σ stimata' : 'σ stimata: non contiene μ');
+    // segno sull'asse
+    const xa = sx(sel.mean), ya = m.t + ph;
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(xa, ya - 1); ctx.lineTo(xa - 5, ya - 9); ctx.lineTo(xa + 5, ya - 9); ctx.closePath(); ctx.fill();
+  }
+
+  $('hist-empty').hidden = st.samples.length > 0;
+
+  cv._hit = (x, y) => {
+    if (x < m.l || x > m.l + pw || y < m.t || y > m.t + ph) return null;
+    const v = xlo + (x - m.l) / pw * (xhi - xlo), i = Math.floor((v - b.lo) / b.w);
+    if (i < 0 || i >= nb) return null;
+    const a = b.lo + i * b.w, c = a + b.w, d = Math.max(decimalsOf(b.w), 1);
+    const ex = st.K * (Phi((c - st.mu) / st.se) - Phi((a - st.mu) / st.se));
+    return {html: '<b>Classe [' + F(a, d) + '; ' + F(c, d) + ')</b><br>medie osservate: ' + b.counts[i] + '<br>attese su ' + st.K + ' campioni: ' + F(ex, 1)};
+  };
+}
+function bracket(ctx, C, m, pw, sx, L, U, mean, y, col, label){
+  const x0 = sx(L), x1 = sx(U), xm = sx(mean);
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, 9999); ctx.clip();
+  ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineCap = 'butt';
+  seg(ctx, x0, y, x1, y); seg(ctx, x0, y - 7, x0, y + 7); seg(ctx, x1, y - 7, x1, y + 7);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xm, y, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+  ctx.font = '600 13px ' + FONT_UI; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  const tw = ctx.measureText(label).width;
+  if (x0 - 10 - tw >= m.l + 2){ ctx.textAlign = 'right'; ctx.fillText(label, x0 - 10, y); }
+  else if (x1 + 10 + tw <= m.l + pw){ ctx.textAlign = 'left'; ctx.fillText(label, x1 + 10, y); }
+  else { ctx.textAlign = 'center'; ctx.fillText(label, Math.min(Math.max(xm, m.l + tw / 2), m.l + pw - tw / 2), y - 15); }
+}
+
+/* ---------- grafici degli intervalli ---------- */
+function computeCatRange(){
+  let lo = st.mu - 4.5 * st.se, hi = st.mu + 4.5 * st.se;
+  for (const s of st.samples){ if (s.Lt < lo) lo = s.Lt; if (s.Lz < lo) lo = s.Lz; if (s.Ut > hi) hi = s.Ut; if (s.Uz > hi) hi = s.Uz; }
+  const pad = (hi - lo) * 0.02; return [lo - pad, hi + pad];
+}
+function catHeight(){ const base = Math.min(560, Math.max(280, st.K * 5 + 64)); return window.innerWidth < 640 ? Math.min(base, 440) : base; }
+function drawCat(which){
+  const isZ = which === 'z'; const cv = $(isZ ? 'cv-z' : 'cv-t');
+  const {ctx, w, h} = prep(cv, catHeight()); const C = colors();
+  const m = {l: st.K >= 1000 ? 60 : 50, r: 14, t: 24, b: 48}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const K = st.K, rowH = ph / K; const [xlo, xhi] = st.catRange;
+  const sx = v => m.l + (v - xlo) / (xhi - xlo) * pw, sy = k => m.t + (k - 0.5) * rowH;
+
+  xAxis(ctx, C, m, pw, m.t + ph, xlo, xhi, sx, 'estremi dell’intervallo' + unitSuffix(), m.t);
+  const yt = ticks(1, K, Math.max(2, Math.floor(ph / 46)), 1);
+  ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+  const yl = [1].concat(yt.out.filter(v => v > 1 && v <= K)); if (K > 1 && yl[yl.length - 1] !== K && (sy(K) - sy(yl[yl.length - 1])) > 16) yl.push(K);
+  for (const v of yl) ctx.fillText(F(v, 0), m.l - 8, sy(v));
+  yTitle(ctx, C, 4, m.t + ph / 2, 'campione');
+
+  const color = isZ ? C.sigma : C.stima;
+  if (st.sel >= 0){ const bh = Math.max(rowH, 7); ctx.fillStyle = C.sel; ctx.fillRect(m.l, sy(st.sel + 1) - bh / 2, pw, bh); }
+
+  const xm = Math.round(sx(st.mu)) + 0.5;
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; seg(ctx, xm, m.t - 4, xm, m.t + ph); ctx.setLineDash([]);
+  ctx.fillStyle = C.ink; ctx.font = 'italic 15px ' + FONT_M; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('μ = ' + F(st.mu, 2), xm, m.t - 5);
+
+  const lw = rowH >= 6 ? 2 : rowH >= 2.5 ? 1.4 : rowH >= 1 ? 1 : 0.8;
+  ctx.lineCap = 'butt';
+  ctx.globalAlpha = 0.85; ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+  for (const s of st.samples){ if (isZ ? s.inZ : s.inT){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.miss; ctx.lineWidth = Math.max(lw * 1.5, 1.6); ctx.beginPath();
+  for (const s of st.samples){ if (!(isZ ? s.inZ : s.inT)){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
+  ctx.stroke();
+  if (rowH >= 4){
+    const r = Math.min(rowH * 0.3, 2.6);
+    for (const s of st.samples){ ctx.fillStyle = (isZ ? s.inZ : s.inT) ? color : C.miss; ctx.beginPath(); ctx.arc(sx(s.mean), sy(s.k), r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (st.sel >= 0){
+    const s = st.samples[st.sel], inn = isZ ? s.inZ : s.inT, y = sy(s.k), c = inn ? color : C.miss;
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(lw + 1.5, 3); seg(ctx, sx(isZ ? s.Lz : s.Lt), y, sx(isZ ? s.Uz : s.Ut), y);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(s.mean), y, 4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  cv._hit = (x, y) => {
+    if (x < m.l || x > m.l + pw || y < m.t || y > m.t + ph) return null;
+    const k = Math.floor((y - m.t) / rowH) + 1; if (k < 1 || k > st.samples.length) return null;
+    const s = st.samples[k - 1], L = isZ ? s.Lz : s.Lt, U = isZ ? s.Uz : s.Ut, inn = isZ ? s.inZ : s.inT;
+    return {sel: k - 1, html: '<b>Campione ' + k + '</b><br><i>x̄</i> = ' + F(s.mean, 2) + '<br>intervallo [' + F(L, 2) + '; ' + F(U, 2) + ']<br>' + (inn ? 'contiene <i>μ</i>' : 'non contiene <i>μ</i>')};
+  };
+}
+
+/* ---------- popolazione ---------- */
+function renderPopStats(){
+  const P = st.popInfo;
+  $('pop-stats').innerHTML =
+    '<div><dt><i>N</i></dt><dd>' + F(st.N, 0) + '</dd></div>' +
+    '<div><dt><i>μ</i></dt><dd>' + F(st.mu, 3) + '</dd></div>' +
+    '<div><dt><i>σ</i>²</dt><dd>' + F(st.s2pop, 2) + '</dd></div>' +
+    '<div><dt><i>σ</i></dt><dd>' + F(st.sigma, 3) + '</dd></div>' +
+    '<div><dt>mediana</dt><dd>' + F(P.med, 2) + '</dd></div>' +
+    '<div><dt>minimo</dt><dd>' + F(P.mn, 2) + '</dd></div>' +
+    '<div><dt>massimo</dt><dd>' + F(P.mx, 2) + '</dd></div>';
+  const src = st.popIsDefault ? 'Popolazione di default: 5000 importi in migliaia di euro.' : 'Popolazione incollata' + (st.unit ? ' (' + st.unit + ').' : '.');
+  $('pop-note').textContent = src + (P.beyond ? ' L’asse è troncato a ' + F(P.top, decimalsOf(P.w)) + ': ' + P.beyond + (P.beyond === 1 ? ' valore più grande non è mostrato.' : ' valori più grandi non sono mostrati.') : '') +
+    ' Le tacche sotto l’istogramma sono le unità del campione selezionato, il triangolo è la sua media.';
+}
+function drawPop(){
+  const cv = $('cv-pop'); const {ctx, w, h} = prep(cv, window.innerWidth < 640 ? 250 : 270); const C = colors();
+  const m = {l: 54, r: 18, t: 22, b: 48}; const pw = w - m.l - m.r; const P = st.popInfo;
+  const rugH = 22, baseY = h - m.b - rugH, ph = baseY - m.t;
+  const xlo = P.lo, xhi = P.top; const sx = v => m.l + (Math.min(v, xhi) - xlo) / (xhi - xlo) * pw;
+  let maxC = 1; for (const c of P.counts) if (c > maxC) maxC = c;
+  const ymax = maxC * 1.08, sy = v => baseY - v / ymax * ph;
+  const yt = ticks(0, ymax, Math.max(2, Math.floor(ph / 40)), 1);
+  ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 8, y); }
+  yTitle(ctx, C, 6, m.t + ph / 2, 'unità');
+  for (let i = 0; i < P.nb; i++){ const c = P.counts[i]; if (!c) continue; const x0 = sx(P.lo + i * P.w), x1 = sx(P.lo + (i + 1) * P.w), gap = (x1 - x0) > 5 ? 1 : 0; ctx.fillStyle = C.pop; ctx.fillRect(x0 + gap, sy(c), x1 - x0 - 2 * gap, baseY - sy(c)); }
+  ctx.strokeStyle = C.rule; seg(ctx, m.l, baseY + 0.5, m.l + pw, baseY + 0.5);
+
+  const xm = Math.round(sx(st.mu)) + 0.5;
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; seg(ctx, xm, m.t - 2, xm, baseY + rugH); ctx.setLineDash([]);
+  ctx.fillStyle = C.ink; ctx.font = 'italic 15px ' + FONT_M; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('μ = ' + F(st.mu, 2), xm + 6, m.t - 18);
+
+  if (st.sel >= 0){
+    const s = st.samples[st.sel]; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.globalAlpha = s.idx.length > 300 ? 0.35 : 0.7; ctx.beginPath();
+    for (let j = 0; j < s.idx.length; j++){ const x = Math.round(sx(st.pop[s.idx[j]])) + 0.5; ctx.moveTo(x, baseY + 5); ctx.lineTo(x, baseY + rugH - 3); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    const xa = sx(s.mean); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.moveTo(xa, baseY + 2); ctx.lineTo(xa - 6, baseY - 9); ctx.lineTo(xa + 6, baseY - 9); ctx.closePath(); ctx.fill();
+  }
+  xAxis(ctx, C, m, pw, baseY + rugH, xlo, xhi, sx, 'valori della popolazione' + unitSuffix());
+
+  cv._hit = (x, y) => {
+    if (x < m.l || x > m.l + pw || y < m.t || y > baseY) return null;
+    const v = xlo + (x - m.l) / pw * (xhi - xlo), i = Math.floor((v - P.lo) / P.w); if (i < 0 || i >= P.nb) return null;
+    const a = P.lo + i * P.w, d = decimalsOf(P.w);
+    return {html: '<b>Classe [' + F(a, d) + '; ' + F(a + P.w, d) + ')</b><br>unità: ' + P.counts[i]};
+  };
+}
+
+/* ---------- pannelli testuali ---------- */
+function updateResults(){
+  const S = st.samples, k = S.length;
+  $('cnt-k').textContent = F(k, 0); $('cnt-of').textContent = 'di ' + F(st.K, 0) + ' campioni';
+  $('r-k').textContent = F(k, 0) + ' su ' + F(st.K, 0);
+  $('r-z').textContent = F(st.z, 4); $('r-t').textContent = F(st.t, 4); $('r-df').textContent = st.n - 1;
+  $('r-mu').textContent = F(st.mu, 3); $('r-s2').textContent = F(st.s2pop, 2); $('r-es2').textContent = F(st.s2pop * st.N / (st.N - 1), 2); $('r-f').textContent = F(100 * st.n / st.N, 2) + '%'; $('r-se').textContent = F(st.se, 3);
+  const confTxt = F(st.conf * 100, Math.round(st.conf * 1000) % 10 ? 1 : 0) + '%';
+  $('r-conf').textContent = confTxt;
+  let mn = Infinity, mx = -Infinity, sm = 0, sv = 0, cz = 0, ct = 0, ex = 0, wt = 0;
+  for (const s of S){ if (s.mean < mn) mn = s.mean; if (s.mean > mx) mx = s.mean; sm += s.mean; sv += s.s2; if (s.inZ) cz++; if (s.inT) ct++; if (isExact(s)) ex++; wt += s.Ut - s.Lt; }
+  const mm = k ? sm / k : NaN; let sd = NaN;
+  if (k > 1){ let q = 0; for (const s of S){ const d = s.mean - mm; q += d * d; } sd = Math.sqrt(q / (k - 1)); }
+  $('r-mm').textContent = F(mm, 3); $('r-min').textContent = k ? F(mn, 3) : '–'; $('r-max').textContent = k ? F(mx, 3) : '–';
+  $('r-sd').textContent = F(sd, 3); $('r-ms2').textContent = k ? F(sv / k, 2) : '–';
+  $('r-ex').textContent = k ? F(ex, 0) + ' su ' + F(k, 0) : '–';
+  $('r-covz').textContent = k ? pct(cz / k) : '–'; $('r-covt').textContent = k ? pct(ct / k) : '–';
+  $('r-covz-d').textContent = k ? F(cz, 0) + ' su ' + F(k, 0) + ' contengono μ' : 'nessun campione';
+  $('r-covt-d').textContent = k ? F(ct, 0) + ' su ' + F(k, 0) + ' contengono μ' : 'nessun campione';
+  const wz = 2 * st.z * st.se;
+  $('cov-z').innerHTML = (k ? '<b>' + F(cz, 0) + ' intervalli su ' + F(k, 0) + '</b> contengono <i>μ</i>' + (k - cz ? ', <span class="no">' + F(k - cz, 0) + ' no</span>' : '') + '. ' : '') +
+    'Con <i>z</i> = ' + F(st.z, 3) + ' l’ampiezza è la stessa per tutti: ' + F(wz, 2) + '.';
+  $('cov-t').innerHTML = (k ? '<b>' + F(ct, 0) + ' intervalli su ' + F(k, 0) + '</b> contengono <i>μ</i>' + (k - ct ? ', <span class="no">' + F(k - ct, 0) + ' no</span>' : '') + '. ' : '') +
+    'Con <i>t</i> = ' + F(st.t, 3) + ' l’ampiezza cambia con <i>S</i>' + (k ? ': in media ' + F(wt / k, 2) + '.' : '.');
+}
+function updateSample(){
+  const box = $('smp');
+  if (st.sel < 0){
+    $('smp-title').textContent = 'Campione selezionato';
+    box.innerHTML = '<p class="muted" style="margin:8px 0 0">Qui compare l’ultimo campione estratto, con tutti i suoi valori. Puoi selezionarne un altro con un clic sui grafici degli intervalli o sulla tabella.</p>';
+    $('b-prev').disabled = true; $('b-next').disabled = true; return;
+  }
+  const s = st.samples[st.sel]; $('smp-title').textContent = 'Campione n. ' + s.k;
+  const vals = new Array(s.idx.length); for (let j = 0; j < s.idx.length; j++) vals[j] = '<span>' + F(st.pop[s.idx[j]], 2) + '</span>';
+  box.innerHTML =
+    '<dl class="smp-stats"><div><dt><i>x̄</i> =</dt><dd>' + F(s.mean, 3) + '</dd></div><div><dt><i>S</i>² =</dt><dd>' + F(s.s2, 2) + '</dd></div><div><dt><i>S</i> =</dt><dd>' + F(Math.sqrt(s.s2), 3) + '</dd></div></dl>' +
+    '<p class="smp-ci">Con <i>σ</i> nota: <span class="num">[' + F(s.Lz, 2) + '; ' + F(s.Uz, 2) + ']</span>, ' + (s.inZ ? 'contiene <i>μ</i>' : '<span class="no">non contiene <i>μ</i></span>') + '</p>' +
+    '<p class="smp-ci t">Con <i>σ</i> stimata: <span class="num">[' + F(s.Lt, 2) + '; ' + F(s.Ut, 2) + ']</span>, ' + (s.inT ? 'contiene <i>μ</i>' : '<span class="no">non contiene <i>μ</i></span>') + '</p>' +
+    '<p class="vlabel">Valori estratti nell’ordine di estrazione (<i>n</i> = ' + s.idx.length + ')</p><div class="vals">' + vals.join('') + '</div>';
+  $('b-prev').disabled = st.sel <= 0; $('b-next').disabled = st.sel >= st.samples.length - 1;
+}
+
+/* ---------- tabella ---------- */
+function passes(s){ if (st.filter === 'exact') return isExact(s); if (st.filter === 'miss') return !s.inZ || !s.inT; return true; }
+function rowHtml(s){
+  const yz = s.inZ ? '<td class="ok">sì</td>' : '<td class="no">NO</td>', yt = s.inT ? '<td class="ok">sì</td>' : '<td class="no">NO</td>';
+  return '<tr data-i="' + (s.k - 1) + '"' + (s.k - 1 === st.sel ? ' class="sel"' : '') + '><td>' + s.k + '</td><td>' + F(s.mean, 3) + '</td><td>' + F(s.s2, 2) + '</td><td class="gsep">' + F(s.Lz, 2) + '</td><td>' + F(s.Uz, 2) + '</td>' + yz + '<td class="gsep">' + F(s.Lt, 2) + '</td><td>' + F(s.Ut, 2) + '</td>' + yt + '</tr>';
+}
+function rebuildTable(){
+  const parts = []; let c = 0; for (const s of st.samples){ if (passes(s)){ parts.push(rowHtml(s)); c++; } }
+  $('tb').innerHTML = parts.join(''); st.tableCount = st.samples.length; st.tableShown = c; tableInfo(); markSelRow(true);
+}
+function appendTable(){
+  const wrap = $('tw'); const atBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 40;
+  const parts = []; for (let i = st.tableCount; i < st.samples.length; i++){ const s = st.samples[i]; if (passes(s)){ parts.push(rowHtml(s)); st.tableShown++; } }
+  st.tableCount = st.samples.length; if (parts.length) $('tb').insertAdjacentHTML('beforeend', parts.join(''));
+  markSelRow(false); if (atBottom) wrap.scrollTop = wrap.scrollHeight; tableInfo();
+}
+function markSelRow(scroll){
+  const tb = $('tb'); const prev = tb.querySelector('tr.sel'); if (prev) prev.classList.remove('sel');
+  const r = st.sel >= 0 ? tb.querySelector('tr[data-i="' + st.sel + '"]') : null; if (!r) return;
+  r.classList.add('sel');
+  if (scroll){ const wrap = $('tw'), head = wrap.querySelector('thead').offsetHeight; const top = r.offsetTop, bot = top + r.offsetHeight;
+    if (top - head < wrap.scrollTop || bot > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top - head - (wrap.clientHeight - head) / 2; }
+}
+function tableInfo(){
+  const k = st.samples.length;
+  if (!k){ $('tinfo').textContent = 'Nessun campione.'; return; }
+  const what = st.filter === 'exact' ? 'con media entro ±2% di μ' : st.filter === 'miss' ? 'con almeno un intervallo che non contiene μ' : '';
+  $('tinfo').textContent = st.filter === 'all' ? F(k, 0) + ' campioni' : F(st.tableShown, 0) + ' campioni su ' + F(k, 0) + ' ' + what;
+}
+function downloadCSV(){
+  if (!st.samples.length) return;
+  const f = x => x.toFixed(4).replace('.', ','); const n = st.n; const head = ['campione'];
+  for (let j = 1; j <= n; j++) head.push('x' + j);
+  head.push('media', 'varianza S2', 'inf sigma nota', 'sup sigma nota', 'contiene mu (sigma nota)', 'inf sigma stimata', 'sup sigma stimata', 'contiene mu (sigma stimata)');
+  const lines = [head.join(';')];
+  for (const s of st.samples){ const row = [s.k]; for (let j = 0; j < s.idx.length; j++) row.push(f(st.pop[s.idx[j]])); row.push(f(s.mean), f(s.s2), f(s.Lz), f(s.Uz), s.inZ ? 'si' : 'NO', f(s.Lt), f(s.Ut), s.inT ? 'si' : 'NO'); lines.push(row.join(';')); }
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'campioni_n' + n + '_K' + st.samples.length + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- rendering complessivo ---------- */
+function renderCharts(){ st.catRange = computeCatRange(); drawHist(); drawCat('z'); drawCat('t'); drawPop(); }
+function renderAll(incremental){ renderCharts(); updateResults(); updateSample(); if (incremental) appendTable(); else rebuildTable(); updateButtons(); }
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function showTip(html, cx, cy){
+  tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect();
+  let x = cx + 14, y = cy + 14; if (x + r.width > window.innerWidth - 8) x = cx - 14 - r.width; if (y + r.height > window.innerHeight - 8) y = cy - 14 - r.height;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+}
+function hideTip(){ tip.hidden = true; }
+for (const id of ['cv-hist', 'cv-z', 'cv-t', 'cv-pop']){
+  const cv = $(id);
+  const hit = e => { const r = cv.getBoundingClientRect(); return cv._hit ? cv._hit(e.clientX - r.left, e.clientY - r.top) : null; };
+  cv.addEventListener('pointermove', e => { const hh = hit(e); if (hh){ showTip(hh.html, e.clientX, e.clientY); cv.style.cursor = hh.sel !== undefined ? 'pointer' : 'default'; } else { hideTip(); cv.style.cursor = 'default'; } });
+  cv.addEventListener('pointerleave', hideTip);
+  cv.addEventListener('click', e => { const hh = hit(e); if (hh && hh.sel !== undefined) select(hh.sel); });
+}
+
+/* ---------- eventi ---------- */
+$('b-play').addEventListener('click', toggle);
+$('b-step').addEventListener('click', stepOne);
+$('b-all').addEventListener('click', drawAll);
+$('b-reset').addEventListener('click', resetRun);
+$('b-prev').addEventListener('click', () => select(st.sel - 1));
+$('b-next').addEventListener('click', () => select(st.sel + 1));
+$('in-n').addEventListener('change', () => { readParams(); resetRun(); });
+$('in-k').addEventListener('change', () => { readParams(); resetRun(); });
+$('in-c').addEventListener('change', () => { readConf(); for (const s of st.samples) computeCI(s); renderAll(false); });
+$('in-speed').addEventListener('input', e => { st.speed = SPEEDS[+e.target.value] || 8; $('o-speed').textContent = st.speed; });
+$('in-seed').addEventListener('change', resetRun);
+$('in-bin').addEventListener('change', e => { const v = Number(String(e.target.value).replace(',', '.')); st.binOverride = Number.isFinite(v) && v > 0 ? v : 0; if (!st.binOverride) e.target.value = ''; setupBins(); renderCharts(); });
+document.querySelectorAll('input[name="flt"]').forEach(r => r.addEventListener('change', e => { st.filter = e.target.value; rebuildTable(); }));
+$('tb').addEventListener('click', e => { const r = e.target.closest('tr[data-i]'); if (r) select(+r.dataset.i); });
+$('b-csv').addEventListener('click', downloadCSV);
+$('in-file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { $('in-pop').value = String(rd.result); $('pop-msg').textContent = 'File letto: premi «Usa questa popolazione» per applicarlo.'; }; rd.readAsText(f); });
+$('b-pop').addEventListener('click', () => {
+  const toks = $('in-pop').value.split(/[\s;]+/).map(t => t.trim()).filter(Boolean);
+  const vals = []; let bad = 0; for (const t of toks){ const v = Number(t.replace(',', '.')); if (Number.isFinite(v)) vals.push(v); else bad++; }
+  if (vals.length < 2){ $('pop-msg').textContent = 'Servono almeno due valori numerici: incollane uno per riga.'; return; }
+  setPopulation(vals, $('in-unit').value.trim(), false); readParams(); resetRun();
+  $('pop-msg').textContent = 'Popolazione in uso: ' + F(vals.length, 0) + ' valori' + (bad ? ', ' + bad + ' voci non numeriche ignorate.' : '.');
+});
+$('b-popdef').addEventListener('click', () => { $('in-unit').value = POP_DEFAULT_UNIT; setPopulation(POP_DEFAULT, POP_DEFAULT_UNIT, true); readParams(); resetRun(); $('pop-msg').textContent = 'Popolazione in uso: quella di default, 5000 valori.'; });
+function isTyping(a){
+  if (!a) return false;
+  if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
+  return a.tagName === 'INPUT' && !['range', 'radio', 'checkbox', 'button', 'file', 'submit', 'reset'].includes(a.type);
+}
+document.addEventListener('keydown', e => {
+  const a = document.activeElement;
+  if (isTyping(a)) return;
+  if (e.code === 'Space' && !(a && a.tagName === 'SUMMARY')){ e.preventDefault(); if (!e.repeat) toggle(); return; }
+  if (a && a.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft' && st.sel > 0){ e.preventDefault(); select(st.sel - 1); }
+  else if (e.key === 'ArrowRight' && st.sel >= 0 && st.sel < st.samples.length - 1){ e.preventDefault(); select(st.sel + 1); }
+});
+document.addEventListener('keyup', e => { const a = document.activeElement; if (e.code === 'Space' && !isTyping(a) && !(a && a.tagName === 'SUMMARY')) e.preventDefault(); });
+let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(renderCharts); });
+const mqDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function isDark(){ const th = document.documentElement.dataset.theme; return th ? th === 'dark' : !!(mqDark && mqDark.matches); }
+function syncThemeSwitch(){ $('theme-switch').setAttribute('aria-checked', isDark() ? 'true' : 'false'); }
+$('theme-switch').addEventListener('click', () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; syncThemeSwitch(); renderCharts(); });
+if (mqDark){ const onScheme = () => { syncThemeSwitch(); renderCharts(); }; mqDark.addEventListener ? mqDark.addEventListener('change', onScheme) : mqDark.addListener(onScheme); }
+syncThemeSwitch();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderCharts);
+
+/* ---------- avvio ---------- */
+setPopulation(POP_DEFAULT, POP_DEFAULT_UNIT, true);
+readParams();
+resetRun();
+})();
+</script>
+</body>
+</html>
