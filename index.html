@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -154,7 +154,10 @@ canvas{display:block;width:100%;touch-action:manipulation}
 .stats dt{color:var(--muted);font-size:.9rem}
 .stats dd{margin:0;font-family:var(--math);font-variant-numeric:tabular-nums}
 .note{margin:6px 0 0;font-size:.86rem;color:var(--muted)}
-.smp-nav{display:flex;gap:6px}
+.smp-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.goto{display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.goto label{font-size:.88rem;color:var(--muted);white-space:nowrap}
+.goto input{width:5.4em;font-size:1rem;padding:5px 8px}
 .smp-nav button{padding:5px 10px;font-size:.88rem}
 .smp-stats{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0 6px}
 .smp-stats div{display:flex;gap:6px;align-items:baseline}
@@ -306,7 +309,7 @@ tbody tr.sel td:first-child{background:var(--sel)}
     </div>
     <div>
       <h3>Popolazione</h3>
-      <p>La popolazione di default è incorporata nella pagina, quindi non serve nessun file esterno: sono 5000 importi espressi in migliaia di euro, con media 31,84 e mediana 27,18, e una forte asimmetria a destra (il valore massimo è 353,34).</p>
+      <p>La popolazione di default è costituita da 5000 importi espressi in migliaia di euro, con media 31,84 e mediana 27,18, e una forte asimmetria positiva (il valore massimo è 353,34).</p>
       <p>Per usare un’altra popolazione, incolla i suoi valori nel riquadro qui sotto, uno per riga (la virgola decimale va bene, senza separatore delle migliaia), oppure carica un file .txt o .csv con una colonna di numeri: il contenuto comparirà nel riquadro. Poi premi «Usa questa popolazione».</p>
       <label for="in-pop" class="tlabel">Valori della nuova popolazione</label>
       <textarea id="in-pop" spellcheck="false" placeholder="18,6432&#10;36,824&#10;8,9664&#10;…"></textarea>
@@ -404,7 +407,7 @@ tbody tr.sel td:first-child{background:var(--sel)}
   <div class="panel">
     <div class="phead">
       <h2 id="smp-title">Campione selezionato</h2>
-      <div class="smp-nav"><button id="b-prev" type="button" disabled>Precedente</button><button id="b-next" type="button" disabled>Successivo</button></div>
+      <div class="smp-nav"><button id="b-prev" type="button" disabled>Precedente</button><button id="b-next" type="button" disabled>Successivo</button><span class="goto"><label for="in-smp">Vai al campione</label><input id="in-smp" type="number" min="1" step="1" inputmode="numeric" placeholder="n." disabled></span></div>
     </div>
     <div id="smp"></div>
   </div>
@@ -664,8 +667,7 @@ function advance(stepMode){
 }
 function play(){
   if (!st.phase){
-    if (st.samples.length >= st.K) resetRun();
-    st.rev = {z: 0, t: 0, p: 0}; st.manualSel = false;
+    resetRun();                 // ogni nuovo avvio riparte da zero: campioni, istogramma, risultati e tabella
     enterPhase(1); renderAll(false);
   }
   st.playing = true; st.lastT = 0; if (st.acc < 1) st.acc = 1;
@@ -964,8 +966,8 @@ function updateSample(){
   const box = $('smp');
   if (!popSelVisible()){
     $('smp-title').textContent = 'Campione selezionato';
-    box.innerHTML = '<p class="muted" style="margin:8px 0 0">' + (st.phase && st.samples.length ? 'Nella terza fase dell’animazione qui scorrono i campioni estratti, uno alla volta, con tutti i loro valori.' : 'Qui compare l’ultimo campione estratto, con tutti i suoi valori. Puoi selezionarne un altro con un clic sui grafici degli intervalli o sulla tabella.') + '</p>';
-    $('b-prev').disabled = true; $('b-next').disabled = true; return;
+    box.innerHTML = '<p class="muted" style="margin:8px 0 0">' + (st.phase && st.samples.length ? 'Nella terza fase dell’animazione qui scorrono i campioni estratti, uno alla volta, con tutti i loro valori.' : 'Qui compare l’ultimo campione estratto, con tutti i suoi valori. Puoi selezionarne un altro con un clic sui grafici degli intervalli o sulla tabella, oppure scrivendone il numero in «Vai al campione».') + '</p>';
+    $('b-prev').disabled = true; $('b-next').disabled = true; syncGoto(); return;
   }
   const s = st.samples[st.sel]; $('smp-title').textContent = 'Campione n. ' + s.k;
   const vals = new Array(s.idx.length); for (let j = 0; j < s.idx.length; j++) vals[j] = '<span>' + F(st.pop[s.idx[j]], 2) + '</span>';
@@ -974,7 +976,18 @@ function updateSample(){
     '<p class="smp-ci">Con <i>σ</i> nota: <span class="num">[' + F(s.Lz, 2) + '; ' + F(s.Uz, 2) + ']</span>, ' + (s.inZ ? 'contiene <i>μ</i>' : '<span class="no">non contiene <i>μ</i></span>') + '</p>' +
     '<p class="smp-ci t">Con <i>σ</i> stimata: <span class="num">[' + F(s.Lt, 2) + '; ' + F(s.Ut, 2) + ']</span>, ' + (s.inT ? 'contiene <i>μ</i>' : '<span class="no">non contiene <i>μ</i></span>') + '</p>' +
     '<p class="vlabel">Valori estratti nell’ordine di estrazione (<i>n</i> = ' + s.idx.length + ')</p><div class="vals">' + vals.join('') + '</div>';
-  $('b-prev').disabled = st.sel <= 0; $('b-next').disabled = st.sel >= st.samples.length - 1;
+  $('b-prev').disabled = st.sel <= 0; $('b-next').disabled = st.sel >= st.samples.length - 1; syncGoto();
+}
+function syncGoto(){
+  const inp = $('in-smp'), k = st.samples.length;
+  inp.disabled = !k; inp.max = Math.max(1, k);
+  if (document.activeElement !== inp) inp.value = popSelVisible() ? st.samples[st.sel].k : '';
+}
+function gotoSample(){
+  const inp = $('in-smp'), k = st.samples.length; if (!k) return;
+  const v = Math.round(Number(String(inp.value).replace(',', '.')));
+  if (!Number.isFinite(v) || String(inp.value).trim() === ''){ syncGoto(); return; }
+  const i = Math.min(k, Math.max(1, v)) - 1; inp.value = i + 1; select(i);
 }
 
 /* ---------- tabella ---------- */
@@ -1051,6 +1064,8 @@ $('b-all').addEventListener('click', drawAll);
 $('b-reset').addEventListener('click', resetRun);
 $('b-prev').addEventListener('click', () => select(st.sel - 1));
 $('b-next').addEventListener('click', () => select(st.sel + 1));
+$('in-smp').addEventListener('change', gotoSample);
+$('in-smp').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); gotoSample(); } });
 $('in-n').addEventListener('change', () => { readParams(); resetRun(); });
 $('in-k').addEventListener('change', () => { readParams(); resetRun(); });
 $('in-c').addEventListener('change', () => { readConf(); for (const s of st.samples) computeCI(s); renderAll(false); });
