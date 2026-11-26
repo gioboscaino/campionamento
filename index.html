@@ -43,7 +43,7 @@ i,.m{font-family:var(--math);font-style:italic}
 .wrap{max-width:1280px;margin:0 auto;padding:28px 22px 100px}
 
 /* interruttore del tema */
-.topbar{display:flex;justify-content:flex-end;margin:-12px 0 8px}
+.topbar{display:flex;justify-content:flex-end;gap:22px;margin:-12px 0 8px}
 .switch{display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;padding:4px 2px;font:600 .9rem/1.2 var(--sans);color:var(--muted);cursor:pointer}
 .switch:hover:not(:disabled){background:transparent;color:var(--ink)}
 .track{position:relative;flex:none;width:40px;height:22px;border-radius:11px;background:var(--rule);transition:background-color .2s}
@@ -269,6 +269,7 @@ tbody tr.sel td:first-child{background:var(--sel)}
 <div class="wrap" id="wrap">
 
 <div class="topbar">
+  <button id="sound-switch" class="switch" type="button" role="switch" aria-checked="true" title="Bip quando un intervallo non contiene μ"><span>Suono</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
   <button id="theme-switch" class="switch" type="button" role="switch" aria-checked="false"><span>Modalità scura</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
 </div>
 
@@ -441,6 +442,7 @@ tbody tr.sel td:first-child{background:var(--sel)}
   <p><b>Animazione.</b> Procede in tre fasi, una sezione alla volta, e la pagina si sposta da sola sulla sezione di ogni fase: prima si estraggono i campioni e si costruisce l’istogramma delle medie, poi compaiono gli intervalli di confidenza, infine si scorrono i campioni sulla popolazione. Le fasi successive alla prima usano sempre gli stessi campioni.</p>
   <p><b>Estrazione.</b> Ogni campione è estratto senza reinserimento: un’unità non può comparire due volte nello stesso campione. Per questo la varianza della media contiene il fattore di correzione per popolazione finita, Var(<i>x̄</i>) = <i>σ</i>²/<i>n</i> · (<i>N</i> − <i>n</i>)/(<i>N</i> − 1), stimata con (1 − <i>n</i>/<i>N</i>) <i>S</i>²/<i>n</i>.</p>
   <p><b>Varianze.</b> <i>σ</i>² è la varianza della popolazione calcolata con divisore <i>N</i>; <i>S</i>² è la varianza campionaria con divisore <i>n</i> − 1. Senza reinserimento il valore atteso di <i>S</i>² è <i>Nσ</i>²/(<i>N</i> − 1), di poco superiore a <i>σ</i>².</p>
+  <p><b>Suono.</b> In ogni fase dell’animazione, quando il campione in primo piano ha un intervallo che non contiene <i>μ</i>, si sente un bip: acuto con <i>σ</i> nota, più grave con <i>σ</i> stimata. L’interruttore «Suono» in alto lo disattiva.</p>
   <p><b>Livello di fiducia.</b> Se lo modifichi, gli intervalli vengono ricalcolati sugli stessi campioni: puoi vedere subito come cambia la copertura. Cambiando <i>n</i> o <i>K</i> la simulazione riparte.</p>
   <p><b>Comandi rapidi.</b> <span class="kb">Barra spaziatrice per avviare o fermare la generazione dei campioni, frecce sinistra e destra per scorrere i campioni. Un clic su un intervallo o su una riga della tabella seleziona il campione.</span><span class="tc">Un tocco su un intervallo o su una riga della tabella seleziona il campione e ne mostra i dettagli. Un tocco sull’istogramma mostra le frequenze di quella classe.</span></p>
 </footer>
@@ -547,7 +549,8 @@ const st = {
   n:80, K:100, conf:0.95, z:0, t:0, se:0,
   samples:[], sel:-1, playing:false, raf:0, lastT:0, acc:0, speed:8,
   rng:Math.random, bins:null, binOverride:0, filter:'all', tableCount:0, tableShown:0, catRange:[0,1],
-  phase:0, next:null, hold:0, rev:{z:0, t:0, p:0}, manualSel:false, splitCI:false
+  phase:0, next:null, hold:0, rev:{z:0, t:0, p:0}, manualSel:false, splitCI:false,
+  sound:true, beepZ:false, beepT:false
 };
 
 function setPopulation(arr, unit, isDefault){
@@ -622,6 +625,24 @@ function isExact(s){ return Math.abs(s.mean - st.mu) <= 0.02 * Math.abs(st.mu); 
    2 = intervalli di confidenza (su schermi stretti 2 = sigma nota, 3 = sigma stimata);
    4 = popolazione e campione selezionato.
    Le fasi 2-4 riusano i campioni estratti nella fase 1. */
+/* ---------- bip per gli intervalli che non contengono mu ---------- */
+let actx = null, beepAt = 0;
+function audioOn(){
+  if (!st.sound) return;
+  try { if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); } if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+}
+function beep(freq){
+  if (!st.sound || !actx) return;
+  try {
+    const now = actx.currentTime; if (beepAt > now + 1) return;          // evita code troppo lunghe a velocità alte
+    const t0 = Math.max(now, beepAt), o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.17); beepAt = t0 + 0.18;
+  } catch (e) {}
+}
+function flagMiss(s, z, t){ if (z && !s.inZ) st.beepZ = true; if (t && !s.inT) st.beepT = true; }
+function flushBeeps(){ if (st.beepZ) beep(880); if (st.beepT) beep(587); st.beepZ = st.beepT = false; }
 function revealAll(){ const k = st.samples.length; st.rev.z = k; st.rev.t = k; st.rev.p = k; }
 function popSelVisible(){ return st.sel >= 0 && (st.sel < st.rev.p || st.manualSel); }
 function resetRun(){
@@ -652,22 +673,25 @@ function finishPhase(stepMode){
 function advance(stepMode){
   const K = st.K; st.manualSel = false;
   if (st.phase === 1){
-    if (st.samples.length < K){ drawSample(); st.sel = st.samples.length - 1; }
+    if (st.samples.length < K){ const s = drawSample(); st.sel = st.samples.length - 1; flagMiss(s, true, true); }
     if (st.samples.length >= K) finishPhase(stepMode);
   } else if (st.phase === 2){
-    if (st.rev.z < K){ st.rev.z++; if (!st.splitCI) st.rev.t = st.rev.z; st.sel = st.rev.z - 1; }
+    if (st.rev.z < K){ st.rev.z++; if (!st.splitCI) st.rev.t = st.rev.z; st.sel = st.rev.z - 1;
+      flagMiss(st.samples[st.sel], true, !st.splitCI); }
     if (st.rev.z >= K) finishPhase(stepMode);
   } else if (st.phase === 3){
-    if (st.rev.t < K){ st.rev.t++; st.sel = st.rev.t - 1; }
+    if (st.rev.t < K){ st.rev.t++; st.sel = st.rev.t - 1; flagMiss(st.samples[st.sel], false, true); }
     if (st.rev.t >= K) finishPhase(stepMode);
   } else if (st.phase === 4){
-    if (st.rev.p < K){ st.rev.p++; st.sel = st.rev.p - 1; }
+    if (st.rev.p < K){ st.rev.p++; st.sel = st.rev.p - 1; flagMiss(st.samples[st.sel], true, true); }
     if (st.rev.p >= K) finishPhase(stepMode);
   }
 }
 function play(){
+  audioOn();
   if (!st.phase){
     resetRun();                 // ogni nuovo avvio riparte da zero: campioni, istogramma, risultati e tabella
+    $('tb').innerHTML = ''; $('tw').scrollTop = 0; st.tableCount = 0; st.tableShown = 0;
     enterPhase(1); renderAll(false);
   }
   st.playing = true; st.lastT = 0; if (st.acc < 1) st.acc = 1;
@@ -683,18 +707,21 @@ function tick(ts){
   if (st.next !== null){ enterPhase(st.next); st.raf = requestAnimationFrame(tick); return; }
   st.acc += dt * st.speed;
   let n = 0; while (st.acc >= 1 && st.phase && st.hold <= 0 && st.next === null){ st.acc -= 1; advance(false); n++; }
+  flushBeeps();
   if (!st.phase){ stop(); renderAll(false); return; }
   if (n) renderAll(true);
   st.raf = requestAnimationFrame(tick);
 }
 function stepOne(){
-  stop();
+  stop(); audioOn();
   if (!st.phase){
     if (st.samples.length >= st.K) return;
-    drawSample(); st.sel = st.samples.length - 1; st.manualSel = false; revealAll(); renderAll(true); return;
+    const s = drawSample(); st.sel = st.samples.length - 1; st.manualSel = false; revealAll();
+    flagMiss(s, true, true); flushBeeps();
+    renderAll(true); return;
   }
   if (st.next !== null) enterPhase(st.next);
-  st.hold = 0; advance(true);
+  st.hold = 0; advance(true); flushBeeps();
   if (!st.phase){ renderAll(false); return; }
   renderAll(true);
 }
@@ -1102,6 +1129,7 @@ let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); 
 const mqDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function isDark(){ const th = document.documentElement.dataset.theme; return th ? th === 'dark' : !!(mqDark && mqDark.matches); }
 function syncThemeSwitch(){ $('theme-switch').setAttribute('aria-checked', isDark() ? 'true' : 'false'); }
+$('sound-switch').addEventListener('click', () => { st.sound = !st.sound; $('sound-switch').setAttribute('aria-checked', st.sound ? 'true' : 'false'); if (st.sound){ audioOn(); beep(880); } });
 $('theme-switch').addEventListener('click', () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; syncThemeSwitch(); renderCharts(); });
 if (mqDark){ const onScheme = () => { syncThemeSwitch(); renderCharts(); }; mqDark.addEventListener ? mqDark.addEventListener('change', onScheme) : mqDark.addListener(onScheme); }
 syncThemeSwitch();
