@@ -40,7 +40,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--s
 i,.m{font-family:var(--math);font-style:italic}
 .num{font-family:var(--math);font-variant-numeric:tabular-nums lining-nums}
 [hidden]{display:none!important}
-.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 56px}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 100px}
 
 /* interruttore del tema */
 .topbar{display:flex;justify-content:flex-end;margin:-12px 0 8px}
@@ -201,6 +201,64 @@ tbody tr.sel{background:var(--sel)}
 
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--panel);font-size:.86rem;line-height:1.35;padding:6px 9px;border-radius:3px;max-width:270px}
 .tip i{font-family:var(--math)}
+
+/* barra fissa per cellulare */
+.dock{display:none}
+.dock:not([hidden]){display:flex;position:fixed;z-index:15;left:50%;bottom:16px;transform:translateX(-50%);gap:10px;align-items:center;padding:8px 10px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.16);max-width:calc(100% - 32px)}
+.dock-cnt{font-size:1rem;white-space:nowrap;padding:0 6px}
+.dock .primary{min-width:7em}
+.phase-txt{flex-basis:100%;margin:0;font-weight:600;font-size:.95rem;color:var(--ink);padding-left:10px;border-left:3px solid var(--sigma)}
+.sh,.tc{display:none}
+
+/* tabella: prima colonna sempre visibile */
+thead{z-index:3}
+tbody td:first-child,thead tr:first-child th:first-child{position:sticky;left:0;background:var(--panel)}
+tbody td:first-child{z-index:1;border-right:1px solid var(--rule-soft)}
+tbody tr:hover td:first-child{background:var(--rule-soft)}
+tbody tr.sel td:first-child{background:var(--sel)}
+
+/* dispositivi touch: niente riferimenti alla tastiera */
+@media (hover:none) and (pointer:coarse){
+  .hint,.kb{display:none}
+  .tc{display:inline}
+}
+
+/* cellulare */
+@media (max-width:760px){
+  .dock:not([hidden]){left:0;right:0;bottom:0;transform:none;max-width:none;border-radius:0;border-width:1px 0 0;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.12)}
+  .d-ph{display:none}
+  .dock button{font-size:.9rem}
+  .dock button{padding:10px 10px;white-space:nowrap}
+  .dock .primary{min-width:6.4em}
+  .dock-cnt{margin-left:auto;font-size:1.05rem;white-space:nowrap}
+  .wrap{padding-bottom:104px}
+}
+@media (max-width:640px){
+  .wrap{padding-left:14px;padding-right:14px;padding-top:16px}
+  .topbar{margin:-6px 0 6px}
+  .lede{font-size:.96rem}
+  section{margin-top:16px}
+  .panel{padding:12px 12px 10px}
+  .lg{display:none}
+  .sh{display:inline}
+  .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:end}
+  .controls input[type=number]{width:100%}
+  .controls .actions{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .controls .actions .primary{grid-column:1 / -1;min-width:0}
+  .controls button{padding:10px 6px}
+  .controls .speed,.controls .hint,.controls .phase-txt{grid-column:1 / -1}
+  .speed input{width:100%}
+  .counter{font-size:1.25rem}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.82rem;line-height:1.3}
+  .tools{width:100%}
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .seg span{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;padding:7px 4px;font-size:.82rem;line-height:1.2}
+  #b-csv{width:100%}
+  table{font-size:.86rem}
+  th,td{padding:3px 7px}
+  textarea{font-size:1rem}
+  .smp-nav button{padding:8px 12px}
+}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
@@ -221,9 +279,9 @@ tbody tr.sel{background:var(--sel)}
 </header>
 
 <section class="controls" aria-label="Parametri della simulazione" style="margin-top:0">
-  <div class="field"><label for="in-n">Numerosità del campione <i>n</i></label><input id="in-n" type="number" min="2" max="1000" step="1" value="80" inputmode="numeric"></div>
-  <div class="field"><label for="in-k">Numero di estrazioni <i>K</i></label><input id="in-k" type="number" min="1" max="5000" step="1" value="100" inputmode="numeric"></div>
-  <div class="field"><label for="in-c">Livello di fiducia (%)</label><input id="in-c" type="number" min="50" max="99.9" step="any" value="95" inputmode="decimal"></div>
+  <div class="field"><label for="in-n"><span class="lg">Numerosità del campione</span><span class="sh">Numerosità</span> <i>n</i></label><input id="in-n" type="number" min="2" max="1000" step="1" value="80" inputmode="numeric"></div>
+  <div class="field"><label for="in-k"><span class="lg">Numero di estrazioni</span><span class="sh">Estrazioni</span> <i>K</i></label><input id="in-k" type="number" min="1" max="5000" step="1" value="100" inputmode="numeric"></div>
+  <div class="field"><label for="in-c"><span class="lg">Livello di fiducia (%)</span><span class="sh">Fiducia (%)</span></label><input id="in-c" type="number" min="50" max="99.9" step="any" value="95" inputmode="decimal"></div>
   <div class="actions">
     <button id="b-play" class="primary" type="button">Avvia l’animazione</button>
     <button id="b-step" type="button">Estrai un campione</button>
@@ -232,6 +290,7 @@ tbody tr.sel{background:var(--sel)}
   </div>
   <div class="field speed"><label for="in-speed">Velocità: <output id="o-speed">8</output> campioni al secondo</label><input id="in-speed" type="range" min="0" max="12" step="1" value="6"></div>
   <p class="hint">Premendo la <kbd>barra spaziatrice</kbd> si avvia e si ferma la generazione dei campioni.</p>
+  <p class="phase-txt" id="phase-txt" role="status" hidden></p>
 </section>
 
 <details class="options">
@@ -272,11 +331,11 @@ tbody tr.sel{background:var(--sel)}
     </div>
     <ul class="legend">
       <li><span class="sw bar"></span>medie osservate</li>
-      <li><span class="sw curve"></span><span>frequenze attese della normale, su <i>K</i> campioni</span></li>
-      <li><span class="sw mu"></span><span>media della popolazione <i>μ</i></span></li>
-      <li><span class="sw z"></span><span>intervallo con <i>σ</i> nota</span></li>
-      <li><span class="sw t"></span><span>intervallo con <i>σ</i> stimata</span></li>
-      <li><span class="sw miss"></span><span>intervallo che non contiene <i>μ</i></span></li>
+      <li><span class="sw curve"></span><span><span class="lg">frequenze attese della normale, su <i>K</i> campioni</span><span class="sh">frequenze attese</span></span></li>
+      <li><span class="sw mu"></span><span><span class="lg">media della popolazione </span><i>μ</i></span></li>
+      <li><span class="sw z"></span><span><span class="lg">intervallo con </span><i>σ</i> nota</span></li>
+      <li><span class="sw t"></span><span><span class="lg">intervallo con </span><i>σ</i> stimata</span></li>
+      <li><span class="sw miss"></span><span><span class="lg">intervallo che </span>non contiene <i>μ</i></span></li>
     </ul>
     <div class="chart">
       <canvas id="cv-hist" role="img" aria-label="Istogramma delle medie campionarie con la curva normale attesa"></canvas>
@@ -321,13 +380,13 @@ tbody tr.sel{background:var(--sel)}
 </section>
 
 <section class="pair">
-  <div class="panel z">
+  <div class="panel z" id="panel-z">
     <h2>Intervalli con varianza della popolazione nota</h2>
     <p class="formula"><i>x̄</i> ± <i>z</i><sub>1−<i>α</i>/2</sub> · (<i>σ</i>/√<i>n</i>) · √[(<i>N</i> − <i>n</i>)/(<i>N</i> − 1)]</p>
     <p class="covline" id="cov-z">Nessun campione.</p>
     <div class="chart"><canvas id="cv-z" role="img" aria-label="Intervalli di confidenza con varianza della popolazione nota, uno per campione"></canvas></div>
   </div>
-  <div class="panel t">
+  <div class="panel t" id="panel-t">
     <h2>Intervalli con varianza stimata dal campione</h2>
     <p class="formula"><i>x̄</i> ± <i>t</i><sub>1−<i>α</i>/2; <i>n</i>−1</sub> · (<i>S</i>/√<i>n</i>) · √(1 − <i>n</i>/<i>N</i>)</p>
     <p class="covline" id="cov-t">Nessun campione.</p>
@@ -376,13 +435,15 @@ tbody tr.sel{background:var(--sel)}
 </section>
 
 <footer class="notes">
+  <p><b>Animazione.</b> Procede in tre fasi, una sezione alla volta, e la pagina si sposta da sola sulla sezione di ogni fase: prima si estraggono i campioni e si costruisce l’istogramma delle medie, poi compaiono gli intervalli di confidenza, infine si scorrono i campioni sulla popolazione. Le fasi successive alla prima usano sempre gli stessi campioni.</p>
   <p><b>Estrazione.</b> Ogni campione è estratto senza reinserimento: un’unità non può comparire due volte nello stesso campione. Per questo la varianza della media contiene il fattore di correzione per popolazione finita, Var(<i>x̄</i>) = <i>σ</i>²/<i>n</i> · (<i>N</i> − <i>n</i>)/(<i>N</i> − 1), stimata con (1 − <i>n</i>/<i>N</i>) <i>S</i>²/<i>n</i>.</p>
   <p><b>Varianze.</b> <i>σ</i>² è la varianza della popolazione calcolata con divisore <i>N</i>; <i>S</i>² è la varianza campionaria con divisore <i>n</i> − 1. Senza reinserimento il valore atteso di <i>S</i>² è <i>Nσ</i>²/(<i>N</i> − 1), di poco superiore a <i>σ</i>².</p>
   <p><b>Livello di fiducia.</b> Se lo modifichi, gli intervalli vengono ricalcolati sugli stessi campioni: puoi vedere subito come cambia la copertura. Cambiando <i>n</i> o <i>K</i> la simulazione riparte.</p>
-  <p><b>Comandi rapidi.</b> Barra spaziatrice per avviare o fermare la generazione dei campioni, frecce sinistra e destra per scorrere i campioni. Un clic su un intervallo o su una riga della tabella seleziona il campione.</p>
+  <p><b>Comandi rapidi.</b> <span class="kb">Barra spaziatrice per avviare o fermare la generazione dei campioni, frecce sinistra e destra per scorrere i campioni. Un clic su un intervallo o su una riga della tabella seleziona il campione.</span><span class="tc">Un tocco su un intervallo o su una riga della tabella seleziona il campione e ne mostra i dettagli. Un tocco sull’istogramma mostra le frequenze di quella classe.</span></p>
 </footer>
 <p class="credit">created by Giovanni Boscaino</p>
 </div>
+<div class="dock" id="dock" hidden><button id="d-play" class="primary" type="button">Avvia</button><button id="d-step" type="button">Estrai un campione</button><span class="dock-cnt num" id="d-cnt" aria-label="campioni estratti">0/100</span></div>
 <div class="tip" id="tip" hidden></div>
 
 <script>
@@ -482,7 +543,8 @@ const st = {
   pop:null, N:0, mu:0, s2pop:0, sigma:0, unit:'', popInfo:null, popIsDefault:true,
   n:80, K:100, conf:0.95, z:0, t:0, se:0,
   samples:[], sel:-1, playing:false, raf:0, lastT:0, acc:0, speed:8,
-  rng:Math.random, bins:null, binOverride:0, filter:'all', tableCount:0, tableShown:0, catRange:[0,1]
+  rng:Math.random, bins:null, binOverride:0, filter:'all', tableCount:0, tableShown:0, catRange:[0,1],
+  phase:0, next:null, hold:0, rev:{z:0, t:0, p:0}, manualSel:false, splitCI:false
 };
 
 function setPopulation(arr, unit, isDefault){
@@ -552,38 +614,116 @@ function computeCI(s){
 function isExact(s){ return Math.abs(s.mean - st.mu) <= 0.02 * Math.abs(st.mu); }
 
 /* ---------- controllo della simulazione ---------- */
+/* L'animazione procede per fasi, una sezione alla volta:
+   1 = istogramma (qui, e solo qui, si estraggono i campioni);
+   2 = intervalli di confidenza (su schermi stretti 2 = sigma nota, 3 = sigma stimata);
+   4 = popolazione e campione selezionato.
+   Le fasi 2-4 riusano i campioni estratti nella fase 1. */
+function revealAll(){ const k = st.samples.length; st.rev.z = k; st.rev.t = k; st.rev.p = k; }
+function popSelVisible(){ return st.sel >= 0 && (st.sel < st.rev.p || st.manualSel); }
 function resetRun(){
-  stop(); st.samples = []; st.sel = -1; resetPerm();
+  stop(); st.samples = []; st.sel = -1; st.manualSel = false; resetPerm();
+  st.phase = 0; st.next = null; st.hold = 0; st.rev = {z: 0, t: 0, p: 0};
   const seed = $('in-seed').value.trim(); st.rng = seed ? mulberry32(hashSeed(seed)) : Math.random;
   setupBins(); renderAll(false);
 }
-function play(){
-  if (st.samples.length >= st.K) resetRun();
-  st.playing = true; st.acc = 1; st.lastT = 0; updateButtons(); st.raf = requestAnimationFrame(tick);
+function scrollToEl(el){
+  if (!el) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const top = el.getBoundingClientRect().top + window.scrollY - 12;
+  window.scrollTo({top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth'});
 }
-function stop(){ st.playing = false; cancelAnimationFrame(st.raf); updateButtons(); }
+function enterPhase(ph){
+  st.next = null; st.phase = ph; st.acc = 1;
+  if (ph === 0){ st.hold = 0; revealAll(); st.sel = st.samples.length - 1; st.manualSel = false; updatePhase(); return; }
+  if (ph === 2){ const a = $('panel-z').getBoundingClientRect(), b = $('panel-t').getBoundingClientRect(); st.splitCI = b.top > a.top + 10; }
+  const target = ph === 1 ? document.querySelector('.stage') : ph === 2 ? (st.splitCI ? $('panel-z') : document.querySelector('.pair')) : ph === 3 ? $('panel-t') : document.querySelector('.popsec');
+  scrollToEl(target); st.hold = 0.7; updatePhase();
+}
+function nextPhase(){ return st.phase === 1 ? 2 : st.phase === 2 ? (st.splitCI ? 3 : 4) : st.phase === 3 ? 4 : 0; }
+function finishPhase(stepMode){
+  const nx = nextPhase();
+  if (nx === 0){ enterPhase(0); return; }
+  st.next = nx; st.hold = stepMode ? 0 : 1.1;   // breve pausa per guardare la sezione completata
+}
+function advance(stepMode){
+  const K = st.K; st.manualSel = false;
+  if (st.phase === 1){
+    if (st.samples.length < K){ drawSample(); st.sel = st.samples.length - 1; }
+    if (st.samples.length >= K) finishPhase(stepMode);
+  } else if (st.phase === 2){
+    if (st.rev.z < K){ st.rev.z++; if (!st.splitCI) st.rev.t = st.rev.z; st.sel = st.rev.z - 1; }
+    if (st.rev.z >= K) finishPhase(stepMode);
+  } else if (st.phase === 3){
+    if (st.rev.t < K){ st.rev.t++; st.sel = st.rev.t - 1; }
+    if (st.rev.t >= K) finishPhase(stepMode);
+  } else if (st.phase === 4){
+    if (st.rev.p < K){ st.rev.p++; st.sel = st.rev.p - 1; }
+    if (st.rev.p >= K) finishPhase(stepMode);
+  }
+}
+function play(){
+  if (!st.phase){
+    if (st.samples.length >= st.K) resetRun();
+    st.rev = {z: 0, t: 0, p: 0}; st.manualSel = false;
+    enterPhase(1); renderAll(false);
+  }
+  st.playing = true; st.lastT = 0; if (st.acc < 1) st.acc = 1;
+  updatePhase(); st.raf = requestAnimationFrame(tick);
+}
+function stop(){ st.playing = false; cancelAnimationFrame(st.raf); updatePhase(); }
 function toggle(){ if (st.playing) stop(); else play(); }
 function tick(ts){
   if (!st.playing) return;
   if (!st.lastT) st.lastT = ts;
-  const dt = Math.min(0.25, (ts - st.lastT) / 1000); st.lastT = ts; st.acc += dt * st.speed;
-  let drew = 0; while (st.acc >= 1 && st.samples.length < st.K){ drawSample(); st.acc -= 1; drew++; }
-  if (drew){ st.sel = st.samples.length - 1; renderAll(true); }
-  if (st.samples.length >= st.K){ stop(); renderAll(false); return; }
+  const dt = Math.min(0.25, (ts - st.lastT) / 1000); st.lastT = ts;
+  if (st.hold > 0){ st.hold -= dt; st.raf = requestAnimationFrame(tick); return; }
+  if (st.next !== null){ enterPhase(st.next); st.raf = requestAnimationFrame(tick); return; }
+  st.acc += dt * st.speed;
+  let n = 0; while (st.acc >= 1 && st.phase && st.hold <= 0 && st.next === null){ st.acc -= 1; advance(false); n++; }
+  if (!st.phase){ stop(); renderAll(false); return; }
+  if (n) renderAll(true);
   st.raf = requestAnimationFrame(tick);
 }
-function stepOne(){ stop(); if (st.samples.length >= st.K) return; drawSample(); st.sel = st.samples.length - 1; renderAll(true); }
-function drawAll(){ stop(); while (st.samples.length < st.K) drawSample(); st.sel = st.samples.length - 1; renderAll(false); }
+function stepOne(){
+  stop();
+  if (!st.phase){
+    if (st.samples.length >= st.K) return;
+    drawSample(); st.sel = st.samples.length - 1; st.manualSel = false; revealAll(); renderAll(true); return;
+  }
+  if (st.next !== null) enterPhase(st.next);
+  st.hold = 0; advance(true);
+  if (!st.phase){ renderAll(false); return; }
+  renderAll(true);
+}
+function drawAll(){ stop(); while (st.samples.length < st.K) drawSample(); enterPhase(0); renderAll(false); }
 function select(i){
   if (i < 0 || i >= st.samples.length) return;
   if (st.playing) stop();
-  st.sel = i; renderCharts(); updateSample(); markSelRow(true);
+  st.sel = i; st.manualSel = true; renderCharts(); updateSample(); markSelRow(true);
+}
+function phaseProgress(){ const ph = st.next !== null ? st.phase : st.phase; return ph === 2 ? st.rev.z : ph === 3 ? st.rev.t : ph === 4 ? st.rev.p : st.samples.length; }
+function updatePhase(){
+  const ph = st.phase; let txt = '', num = 0;
+  if (ph === 1){ txt = 'istogramma delle medie campionarie'; num = 1; }
+  else if (ph === 2){ txt = st.splitCI ? 'intervalli con σ nota' : 'intervalli di confidenza'; num = 2; }
+  else if (ph === 3){ txt = 'intervalli con σ stimata'; num = 2; }
+  else if (ph === 4){ txt = 'popolazione e campione selezionato'; num = 3; }
+  const el = $('phase-txt');
+  if (num){ el.textContent = 'Fase ' + num + ' di 3: ' + txt + (st.playing ? '' : ' (in pausa)'); el.hidden = false; } else { el.textContent = ''; el.hidden = true; }
+  $('d-cnt').innerHTML = (num ? '<span class="d-ph">Fase ' + num + ' di 3: </span>' : '') + F(phaseProgress(), 0) + '/' + F(st.K, 0);
+  updateButtons();
 }
 function updateButtons(){
-  const k = st.samples.length, done = k >= st.K;
-  $('b-play').textContent = st.playing ? 'Metti in pausa' : done ? 'Ricomincia l’animazione' : k > 0 ? 'Riprendi l’animazione' : 'Avvia l’animazione';
+  const k = st.samples.length, ph = st.phase, full = !ph && k >= st.K;
+  $('b-play').textContent = st.playing ? 'Metti in pausa' : ph ? 'Riprendi l’animazione' : full ? 'Ricomincia l’animazione' : 'Avvia l’animazione';
+  $('d-play').textContent = st.playing ? 'Pausa' : ph ? 'Riprendi' : full ? 'Ricomincia' : 'Avvia';
   $('b-play').setAttribute('aria-pressed', st.playing ? 'true' : 'false');
-  $('b-step').disabled = done; $('b-all').disabled = done;
+  const cur = st.next !== null ? st.next : ph;
+  const stepTxt = (cur === 2 || cur === 3) ? 'Mostra un intervallo' : cur === 4 ? 'Campione successivo' : 'Estrai un campione';
+  $('b-step').textContent = stepTxt; $('d-step').textContent = stepTxt;
+  $('b-step').disabled = full; $('d-step').disabled = full;
+  $('b-all').textContent = (cur >= 2) ? 'Mostra tutto' : 'Estrai tutti'; $('b-all').disabled = full;
 }
 
 /* ---------- canvas: utilità ---------- */
@@ -616,7 +756,7 @@ function unitSuffix(){ return st.unit ? ' (' + st.unit + ')' : ''; }
 function drawHist(){
   const cv = $('cv-hist'); const H = window.innerWidth < 640 ? 320 : 410;
   const {ctx, w, h} = prep(cv, H); const C = colors();
-  const m = {l: 54, r: 18, t: 12, b: 50}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const nw = w < 520; const m = {l: nw ? 42 : 54, r: nw ? 8 : 18, t: 12, b: 50}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
   const b = st.bins, nb = b.counts.length, bhi = b.lo + nb * b.w;
   const xlo = Math.min(b.lo, st.mu - 5 * st.se), xhi = Math.max(bhi, st.mu + 5 * st.se);
   const sx = v => m.l + (v - xlo) / (xhi - xlo) * pw;
@@ -627,8 +767,8 @@ function drawHist(){
 
   const yt = ticks(0, top, Math.max(3, Math.floor(ph * 0.68 / 42)), 1);
   ctx.lineWidth = 1; ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 8, y); }
-  yTitle(ctx, C, 6, m.t + ph * 0.66, 'frequenza');
+  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 6, y); }
+  yTitle(ctx, C, nw ? 0 : 6, m.t + ph * 0.66, 'frequenza');
 
   const sel = st.sel >= 0 ? st.samples[st.sel] : null;
   const selBin = sel ? Math.floor((sel.mean - b.lo) / b.w + 1e-9) : -1;
@@ -701,7 +841,7 @@ function catHeight(){ const base = Math.min(560, Math.max(280, st.K * 5 + 64)); 
 function drawCat(which){
   const isZ = which === 'z'; const cv = $(isZ ? 'cv-z' : 'cv-t');
   const {ctx, w, h} = prep(cv, catHeight()); const C = colors();
-  const m = {l: st.K >= 1000 ? 60 : 50, r: 14, t: 24, b: 48}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const nw = w < 520; const m = {l: st.K >= 1000 ? (nw ? 50 : 60) : (nw ? 42 : 50), r: nw ? 8 : 14, t: 24, b: 48}; const pw = w - m.l - m.r, ph = h - m.t - m.b;
   const K = st.K, rowH = ph / K; const [xlo, xhi] = st.catRange;
   const sx = v => m.l + (v - xlo) / (xhi - xlo) * pw, sy = k => m.t + (k - 0.5) * rowH;
 
@@ -709,11 +849,11 @@ function drawCat(which){
   const yt = ticks(1, K, Math.max(2, Math.floor(ph / 46)), 1);
   ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
   const yl = [1].concat(yt.out.filter(v => v > 1 && v <= K)); if (K > 1 && yl[yl.length - 1] !== K && (sy(K) - sy(yl[yl.length - 1])) > 16) yl.push(K);
-  for (const v of yl) ctx.fillText(F(v, 0), m.l - 8, sy(v));
-  yTitle(ctx, C, 4, m.t + ph / 2, 'campione');
+  for (const v of yl) ctx.fillText(F(v, 0), m.l - 6, sy(v));
+  yTitle(ctx, C, nw ? 0 : 4, m.t + ph / 2, 'campione');
 
-  const color = isZ ? C.sigma : C.stima;
-  if (st.sel >= 0){ const bh = Math.max(rowH, 7); ctx.fillStyle = C.sel; ctx.fillRect(m.l, sy(st.sel + 1) - bh / 2, pw, bh); }
+  const color = isZ ? C.sigma : C.stima; const lim = Math.min(isZ ? st.rev.z : st.rev.t, st.samples.length);
+  if (st.sel >= 0 && st.sel < lim){ const bh = Math.max(rowH, 7); ctx.fillStyle = C.sel; ctx.fillRect(m.l, sy(st.sel + 1) - bh / 2, pw, bh); }
 
   const xm = Math.round(sx(st.mu)) + 0.5;
   ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; seg(ctx, xm, m.t - 4, xm, m.t + ph); ctx.setLineDash([]);
@@ -722,16 +862,16 @@ function drawCat(which){
   const lw = rowH >= 6 ? 2 : rowH >= 2.5 ? 1.4 : rowH >= 1 ? 1 : 0.8;
   ctx.lineCap = 'butt';
   ctx.globalAlpha = 0.85; ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
-  for (const s of st.samples){ if (isZ ? s.inZ : s.inT){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
+  for (let i = 0; i < lim; i++){ const s = st.samples[i]; if (isZ ? s.inZ : s.inT){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
   ctx.stroke(); ctx.globalAlpha = 1;
   ctx.strokeStyle = C.miss; ctx.lineWidth = Math.max(lw * 1.5, 1.6); ctx.beginPath();
-  for (const s of st.samples){ if (!(isZ ? s.inZ : s.inT)){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
+  for (let i = 0; i < lim; i++){ const s = st.samples[i]; if (!(isZ ? s.inZ : s.inT)){ const y = sy(s.k); ctx.moveTo(sx(isZ ? s.Lz : s.Lt), y); ctx.lineTo(sx(isZ ? s.Uz : s.Ut), y); } }
   ctx.stroke();
   if (rowH >= 4){
     const r = Math.min(rowH * 0.3, 2.6);
-    for (const s of st.samples){ ctx.fillStyle = (isZ ? s.inZ : s.inT) ? color : C.miss; ctx.beginPath(); ctx.arc(sx(s.mean), sy(s.k), r, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = 0; i < lim; i++){ const s = st.samples[i]; ctx.fillStyle = (isZ ? s.inZ : s.inT) ? color : C.miss; ctx.beginPath(); ctx.arc(sx(s.mean), sy(s.k), r, 0, Math.PI * 2); ctx.fill(); }
   }
-  if (st.sel >= 0){
+  if (st.sel >= 0 && st.sel < lim){
     const s = st.samples[st.sel], inn = isZ ? s.inZ : s.inT, y = sy(s.k), c = inn ? color : C.miss;
     ctx.strokeStyle = c; ctx.lineWidth = Math.max(lw + 1.5, 3); seg(ctx, sx(isZ ? s.Lz : s.Lt), y, sx(isZ ? s.Uz : s.Ut), y);
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx(s.mean), y, 4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5; ctx.stroke();
@@ -739,7 +879,7 @@ function drawCat(which){
 
   cv._hit = (x, y) => {
     if (x < m.l || x > m.l + pw || y < m.t || y > m.t + ph) return null;
-    const k = Math.floor((y - m.t) / rowH) + 1; if (k < 1 || k > st.samples.length) return null;
+    const k = Math.floor((y - m.t) / rowH) + 1; if (k < 1 || k > lim) return null;
     const s = st.samples[k - 1], L = isZ ? s.Lz : s.Lt, U = isZ ? s.Uz : s.Ut, inn = isZ ? s.inZ : s.inT;
     return {sel: k - 1, html: '<b>Campione ' + k + '</b><br><i>x̄</i> = ' + F(s.mean, 2) + '<br>intervallo [' + F(L, 2) + '; ' + F(U, 2) + ']<br>' + (inn ? 'contiene <i>μ</i>' : 'non contiene <i>μ</i>')};
   };
@@ -762,15 +902,15 @@ function renderPopStats(){
 }
 function drawPop(){
   const cv = $('cv-pop'); const {ctx, w, h} = prep(cv, window.innerWidth < 640 ? 250 : 270); const C = colors();
-  const m = {l: 54, r: 18, t: 22, b: 48}; const pw = w - m.l - m.r; const P = st.popInfo;
+  const nw = w < 520; const m = {l: nw ? 44 : 54, r: nw ? 8 : 18, t: 22, b: 48}; const pw = w - m.l - m.r; const P = st.popInfo;
   const rugH = 22, baseY = h - m.b - rugH, ph = baseY - m.t;
   const xlo = P.lo, xhi = P.top; const sx = v => m.l + (Math.min(v, xhi) - xlo) / (xhi - xlo) * pw;
   let maxC = 1; for (const c of P.counts) if (c > maxC) maxC = c;
   const ymax = maxC * 1.08, sy = v => baseY - v / ymax * ph;
   const yt = ticks(0, ymax, Math.max(2, Math.floor(ph / 40)), 1);
   ctx.font = '12px ' + FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
-  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 8, y); }
-  yTitle(ctx, C, 6, m.t + ph / 2, 'unità');
+  for (const v of yt.out){ const y = Math.round(sy(v)) + 0.5; ctx.strokeStyle = C.soft; if (v > 0) seg(ctx, m.l, y, m.l + pw, y); ctx.fillStyle = C.muted; ctx.fillText(F(v, 0), m.l - 6, y); }
+  yTitle(ctx, C, nw ? 0 : 6, m.t + ph / 2, 'unità');
   for (let i = 0; i < P.nb; i++){ const c = P.counts[i]; if (!c) continue; const x0 = sx(P.lo + i * P.w), x1 = sx(P.lo + (i + 1) * P.w), gap = (x1 - x0) > 5 ? 1 : 0; ctx.fillStyle = C.pop; ctx.fillRect(x0 + gap, sy(c), x1 - x0 - 2 * gap, baseY - sy(c)); }
   ctx.strokeStyle = C.rule; seg(ctx, m.l, baseY + 0.5, m.l + pw, baseY + 0.5);
 
@@ -778,7 +918,7 @@ function drawPop(){
   ctx.setLineDash([5, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.25; seg(ctx, xm, m.t - 2, xm, baseY + rugH); ctx.setLineDash([]);
   ctx.fillStyle = C.ink; ctx.font = 'italic 15px ' + FONT_M; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('μ = ' + F(st.mu, 2), xm + 6, m.t - 18);
 
-  if (st.sel >= 0){
+  if (popSelVisible()){
     const s = st.samples[st.sel]; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.globalAlpha = s.idx.length > 300 ? 0.35 : 0.7; ctx.beginPath();
     for (let j = 0; j < s.idx.length; j++){ const x = Math.round(sx(st.pop[s.idx[j]])) + 0.5; ctx.moveTo(x, baseY + 5); ctx.lineTo(x, baseY + rugH - 3); }
     ctx.stroke(); ctx.globalAlpha = 1;
@@ -796,7 +936,7 @@ function drawPop(){
 
 /* ---------- pannelli testuali ---------- */
 function updateResults(){
-  const S = st.samples, k = S.length;
+  const S = st.samples, k = S.length, kz = Math.min(st.rev.z, k), kt = Math.min(st.rev.t, k);
   $('cnt-k').textContent = F(k, 0); $('cnt-of').textContent = 'di ' + F(st.K, 0) + ' campioni';
   $('r-k').textContent = F(k, 0) + ' su ' + F(st.K, 0);
   $('r-z').textContent = F(st.z, 4); $('r-t').textContent = F(st.t, 4); $('r-df').textContent = st.n - 1;
@@ -804,26 +944,27 @@ function updateResults(){
   const confTxt = F(st.conf * 100, Math.round(st.conf * 1000) % 10 ? 1 : 0) + '%';
   $('r-conf').textContent = confTxt;
   let mn = Infinity, mx = -Infinity, sm = 0, sv = 0, cz = 0, ct = 0, ex = 0, wt = 0;
-  for (const s of S){ if (s.mean < mn) mn = s.mean; if (s.mean > mx) mx = s.mean; sm += s.mean; sv += s.s2; if (s.inZ) cz++; if (s.inT) ct++; if (isExact(s)) ex++; wt += s.Ut - s.Lt; }
+  for (let i = 0; i < k; i++){ const s = S[i]; if (s.mean < mn) mn = s.mean; if (s.mean > mx) mx = s.mean; sm += s.mean; sv += s.s2; if (isExact(s)) ex++; if (i < kz && s.inZ) cz++; if (i < kt){ if (s.inT) ct++; wt += s.Ut - s.Lt; } }
   const mm = k ? sm / k : NaN; let sd = NaN;
   if (k > 1){ let q = 0; for (const s of S){ const d = s.mean - mm; q += d * d; } sd = Math.sqrt(q / (k - 1)); }
   $('r-mm').textContent = F(mm, 3); $('r-min').textContent = k ? F(mn, 3) : '–'; $('r-max').textContent = k ? F(mx, 3) : '–';
   $('r-sd').textContent = F(sd, 3); $('r-ms2').textContent = k ? F(sv / k, 2) : '–';
   $('r-ex').textContent = k ? F(ex, 0) + ' su ' + F(k, 0) : '–';
-  $('r-covz').textContent = k ? pct(cz / k) : '–'; $('r-covt').textContent = k ? pct(ct / k) : '–';
-  $('r-covz-d').textContent = k ? F(cz, 0) + ' su ' + F(k, 0) + ' contengono μ' : 'nessun campione';
-  $('r-covt-d').textContent = k ? F(ct, 0) + ' su ' + F(k, 0) + ' contengono μ' : 'nessun campione';
+  const wait = k ? 'intervalli non ancora mostrati' : 'nessun campione';
+  $('r-covz').textContent = kz ? pct(cz / kz) : '–'; $('r-covt').textContent = kt ? pct(ct / kt) : '–';
+  $('r-covz-d').textContent = kz ? F(cz, 0) + ' su ' + F(kz, 0) + ' contengono μ' : wait;
+  $('r-covt-d').textContent = kt ? F(ct, 0) + ' su ' + F(kt, 0) + ' contengono μ' : wait;
   const wz = 2 * st.z * st.se;
-  $('cov-z').innerHTML = (k ? '<b>' + F(cz, 0) + ' intervalli su ' + F(k, 0) + '</b> contengono <i>μ</i>' + (k - cz ? ', <span class="no">' + F(k - cz, 0) + ' no</span>' : '') + '. ' : '') +
+  $('cov-z').innerHTML = (kz ? '<b>' + F(cz, 0) + ' intervalli su ' + F(kz, 0) + '</b> contengono <i>μ</i>' + (kz - cz ? ', <span class="no">' + F(kz - cz, 0) + ' no</span>' : '') + '. ' : '') +
     'Con <i>z</i> = ' + F(st.z, 3) + ' l’ampiezza è la stessa per tutti: ' + F(wz, 2) + '.';
-  $('cov-t').innerHTML = (k ? '<b>' + F(ct, 0) + ' intervalli su ' + F(k, 0) + '</b> contengono <i>μ</i>' + (k - ct ? ', <span class="no">' + F(k - ct, 0) + ' no</span>' : '') + '. ' : '') +
-    'Con <i>t</i> = ' + F(st.t, 3) + ' l’ampiezza cambia con <i>S</i>' + (k ? ': in media ' + F(wt / k, 2) + '.' : '.');
+  $('cov-t').innerHTML = (kt ? '<b>' + F(ct, 0) + ' intervalli su ' + F(kt, 0) + '</b> contengono <i>μ</i>' + (kt - ct ? ', <span class="no">' + F(kt - ct, 0) + ' no</span>' : '') + '. ' : '') +
+    'Con <i>t</i> = ' + F(st.t, 3) + ' l’ampiezza cambia con <i>S</i>' + (kt ? ': in media ' + F(wt / kt, 2) + '.' : '.');
 }
 function updateSample(){
   const box = $('smp');
-  if (st.sel < 0){
+  if (!popSelVisible()){
     $('smp-title').textContent = 'Campione selezionato';
-    box.innerHTML = '<p class="muted" style="margin:8px 0 0">Qui compare l’ultimo campione estratto, con tutti i suoi valori. Puoi selezionarne un altro con un clic sui grafici degli intervalli o sulla tabella.</p>';
+    box.innerHTML = '<p class="muted" style="margin:8px 0 0">' + (st.phase && st.samples.length ? 'Nella terza fase dell’animazione qui scorrono i campioni estratti, uno alla volta, con tutti i loro valori.' : 'Qui compare l’ultimo campione estratto, con tutti i suoi valori. Puoi selezionarne un altro con un clic sui grafici degli intervalli o sulla tabella.') + '</p>';
     $('b-prev').disabled = true; $('b-next').disabled = true; return;
   }
   const s = st.samples[st.sel]; $('smp-title').textContent = 'Campione n. ' + s.k;
@@ -842,14 +983,16 @@ function rowHtml(s){
   const yz = s.inZ ? '<td class="ok">sì</td>' : '<td class="no">NO</td>', yt = s.inT ? '<td class="ok">sì</td>' : '<td class="no">NO</td>';
   return '<tr data-i="' + (s.k - 1) + '"' + (s.k - 1 === st.sel ? ' class="sel"' : '') + '><td>' + s.k + '</td><td>' + F(s.mean, 3) + '</td><td>' + F(s.s2, 2) + '</td><td class="gsep">' + F(s.Lz, 2) + '</td><td>' + F(s.Uz, 2) + '</td>' + yz + '<td class="gsep">' + F(s.Lt, 2) + '</td><td>' + F(s.Ut, 2) + '</td>' + yt + '</tr>';
 }
+function tableLimit(){ return Math.min(st.rev.z, st.rev.t, st.samples.length); }
 function rebuildTable(){
-  const parts = []; let c = 0; for (const s of st.samples){ if (passes(s)){ parts.push(rowHtml(s)); c++; } }
-  $('tb').innerHTML = parts.join(''); st.tableCount = st.samples.length; st.tableShown = c; tableInfo(); markSelRow(true);
+  const lim = tableLimit(), parts = []; let c = 0; for (let i = 0; i < lim; i++){ const s = st.samples[i]; if (passes(s)){ parts.push(rowHtml(s)); c++; } }
+  $('tb').innerHTML = parts.join(''); st.tableCount = lim; st.tableShown = c; tableInfo(); markSelRow(true);
 }
 function appendTable(){
+  const lim = tableLimit(); if (lim < st.tableCount){ rebuildTable(); return; }
   const wrap = $('tw'); const atBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 40;
-  const parts = []; for (let i = st.tableCount; i < st.samples.length; i++){ const s = st.samples[i]; if (passes(s)){ parts.push(rowHtml(s)); st.tableShown++; } }
-  st.tableCount = st.samples.length; if (parts.length) $('tb').insertAdjacentHTML('beforeend', parts.join(''));
+  const parts = []; for (let i = st.tableCount; i < lim; i++){ const s = st.samples[i]; if (passes(s)){ parts.push(rowHtml(s)); st.tableShown++; } }
+  st.tableCount = lim; if (parts.length) $('tb').insertAdjacentHTML('beforeend', parts.join(''));
   markSelRow(false); if (atBottom) wrap.scrollTop = wrap.scrollHeight; tableInfo();
 }
 function markSelRow(scroll){
@@ -860,8 +1003,8 @@ function markSelRow(scroll){
     if (top - head < wrap.scrollTop || bot > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top - head - (wrap.clientHeight - head) / 2; }
 }
 function tableInfo(){
-  const k = st.samples.length;
-  if (!k){ $('tinfo').textContent = 'Nessun campione.'; return; }
+  const k = tableLimit();
+  if (!k){ $('tinfo').textContent = st.samples.length ? 'Le righe compaiono insieme agli intervalli di confidenza.' : 'Nessun campione.'; return; }
   const what = st.filter === 'exact' ? 'con media entro ±2% di μ' : st.filter === 'miss' ? 'con almeno un intervallo che non contiene μ' : '';
   $('tinfo').textContent = st.filter === 'all' ? F(k, 0) + ' campioni' : F(st.tableShown, 0) + ' campioni su ' + F(k, 0) + ' ' + what;
 }
@@ -879,7 +1022,7 @@ function downloadCSV(){
 
 /* ---------- rendering complessivo ---------- */
 function renderCharts(){ st.catRange = computeCatRange(); drawHist(); drawCat('z'); drawCat('t'); drawPop(); }
-function renderAll(incremental){ renderCharts(); updateResults(); updateSample(); if (incremental) appendTable(); else rebuildTable(); updateButtons(); }
+function renderAll(incremental){ renderCharts(); updateResults(); updateSample(); if (incremental) appendTable(); else rebuildTable(); updatePhase(); }
 
 /* ---------- tooltip ---------- */
 const tip = $('tip');
@@ -889,16 +1032,20 @@ function showTip(html, cx, cy){
   tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
 }
 function hideTip(){ tip.hidden = true; }
+let tipTimer = 0; window.addEventListener('scroll', hideTip, {passive: true});
 for (const id of ['cv-hist', 'cv-z', 'cv-t', 'cv-pop']){
   const cv = $(id);
   const hit = e => { const r = cv.getBoundingClientRect(); return cv._hit ? cv._hit(e.clientX - r.left, e.clientY - r.top) : null; };
   cv.addEventListener('pointermove', e => { const hh = hit(e); if (hh){ showTip(hh.html, e.clientX, e.clientY); cv.style.cursor = hh.sel !== undefined ? 'pointer' : 'default'; } else { hideTip(); cv.style.cursor = 'default'; } });
   cv.addEventListener('pointerleave', hideTip);
-  cv.addEventListener('click', e => { const hh = hit(e); if (hh && hh.sel !== undefined) select(hh.sel); });
+  cv.addEventListener('click', e => { const hh = hit(e); if (hh && hh.sel !== undefined) select(hh.sel); if (hh && e.pointerType !== 'mouse'){ showTip(hh.html, e.clientX, e.clientY); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500); } });
 }
 
 /* ---------- eventi ---------- */
 $('b-play').addEventListener('click', toggle);
+$('d-play').addEventListener('click', toggle);
+$('d-step').addEventListener('click', stepOne);
+if ('IntersectionObserver' in window){ new IntersectionObserver(es => { for (const en of es) $('dock').hidden = en.isIntersecting || en.boundingClientRect.top > 0; }).observe(document.querySelector('.controls')); }
 $('b-step').addEventListener('click', stepOne);
 $('b-all').addEventListener('click', drawAll);
 $('b-reset').addEventListener('click', resetRun);
